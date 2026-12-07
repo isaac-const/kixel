@@ -99,6 +99,16 @@ Visual limpo, cantos suaves e cinzas frios, com destaque verde-menta `#4de3b5`. 
 
 **Logo:** um K de pixels (grade 7×7, haste e braços de 2 pixels) dentro de uma moldura de quatro cantos, como o quadro do editor. Paleta: menta `#4de3b5`, grafite `#18191e`, branco `#f4f4f4` e, só para fundo claro, o menta escuro `#16a37c`. Os arquivos ficam em `brand/` (`svg/` é a fonte, `png/` tem 1024 px com fundo transparente): ícone de app (principal, todo menta, todo branco, menta com preto, todo preto no branco) e marca solta (principal para fundo escuro, toda menta, toda branca, toda preta e para fundo claro). Em `public/` estão o que o app usa: `mark.svg` (favicon e ícone), `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `logo.svg` e `logo-dark.svg` (símbolo + nome, para fundo escuro e claro) e `wordmark.svg` e `wordmark-dark.svg` (só o nome, desenhado a partir da Geist Bold, com um quadradinho no lugar do pingo do i).
 
+## Página vitrine
+A pasta `vitrine/` tem uma página estática (HTML, CSS e JS, sem build) com um vídeo de cada função, galeria de capturas e textos em português, inglês e espanhol, com tema claro e escuro. Para ver: `cd vitrine && python3 -m http.server 5195` e abrir `http://localhost:5195`.
+
+Os vídeos, GIFs e capturas são feitos no app de verdade, com dados de exemplo, pelos roteiros de `vitrine/gravacao/` (Playwright e ffmpeg). Com o Kixel rodando em `npx vite --port 5191 --host 127.0.0.1`:
+```bash
+PW_CORE=/caminho/playwright-core/index.mjs node vitrine/gravacao/cenas.mjs [cena ...]   # vídeos, GIFs e posters em vitrine/media
+PW_CORE=/caminho/playwright-core/index.mjs node vitrine/gravacao/prints.mjs             # capturas em vitrine/media/prints
+```
+Regrave sempre que a interface mudar, para a página não mostrar um app que não existe mais.
+
 ## Como é por dentro
 - Núcleo em TypeScript puro (`doc.ts`): quadros, atlas, índice espacial, histórico.
 - Renderização em WebGL2 (`gl.ts`): os quadros de uma página saem em **uma** chamada de desenho; contorno e xadrez no shader.
