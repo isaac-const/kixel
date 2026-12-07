@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kixel · Editor de pixel art em tela infinita</title>
+<meta name="description" content="Editor de pixel art no navegador: tela infinita, camadas, animação com player e exportação para Aseprite, GIF e Godot.">
+<meta property="og:title" content="Kixel · Editor de pixel art em tela infinita">
+<meta property="og:description" content="Camadas, animação, sprite sheet e exportação para Aseprite, GIF e Godot. Tudo no navegador.">
+<meta property="og:image" content="media/prints/editor.jpg">
+<meta name="theme-color" content="#14151a">
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vitrine.css">
+</head>
+<body>
+<a class="skip" href="#conteudo" data-i18n="skip">Ir para o conteúdo</a>
+
+<header class="top">
+  <div class="wrap top__in">
+    <a class="brand" href="#topo" aria-label="Kixel">
+      <img class="logo logo--dark" src="brand/logo.svg" alt="" width="108" height="38">
+      <img class="logo logo--light" src="brand/logo-dark.svg" alt="" width="108" height="38">
+    </a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#funcoes" data-i18n="nav.funcoes">Funções</a>
+      <a href="#galeria" data-i18n="nav.galeria">Galeria</a>
+      <a href="#jogos" data-i18n="nav.jogos">Para jogos</a>
+      <a href="#rodar" data-i18n="nav.rodar">Rodar</a>
+    </nav>
+    <div class="top__tools">
+      <div class="seg" role="group" aria-label="Idioma" id="langs">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false">ES</button>
+      </div>
+      <button type="button" class="icon" id="tema" aria-label="Mudar tema">
+        <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></svg>
+      </button>
+      <a class="btn btn--sm" href="https://github.com/isaac-const/kixel" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg><span data-i18n="gh">GitHub</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo">
+  <section class="hero wrap" id="topo">
+    <div class="hero__text">
+      <p class="kicker" data-i18n="hero.kicker">Editor de pixel art · no navegador</p>
+      <h1 data-i18n="hero.titulo">Pixel art em uma tela infinita.</h1>
+      <p class="lead" data-i18n="hero.texto">O Kixel junta vários quadros, camadas, animação com player e exportação para Aseprite, GIF e Godot. Sem conta, e tudo fica salvo no seu computador.</p>
+      <div class="cta">
+        <a class="btn btn--main" href="#funcoes" data-i18n="hero.ver">Ver funcionando</a>
+        <a class="btn" href="#rodar" data-i18n="hero.rodar">Rodar no meu computador</a>
+      </div>
+      <ul class="tags" aria-label="Recursos">
+        <li data-i18n="tag.camadas">Camadas</li><li data-i18n="tag.anim">Animação</li><li data-i18n="tag.sheet">Sprite sheet</li><li>Aseprite</li><li>Godot</li><li>PT · EN · ES</li>
+      </ul>
+    </div>
+    <figure class="frame hero__video">
+      <video id="heroVideo" muted loop playsinline preload="metadata" poster="media/animacao-poster.jpg" aria-label="Importando uma sprite sheet e animando um slime no Kixel">
+        <source src="media/animacao.webm" type="video/webm"><source src="media/animacao.mp4" type="video/mp4">
+      </video>
+    </figure>
+  </section>
+
+  <section class="band numbers" aria-label="Em números">
+    <div class="wrap numbers__in">
+      <div><b>6</b><span data-i18n="n.formatos">formatos de exportação</span></div>
+      <div><b>3</b><span data-i18n="n.idiomas">idiomas na interface</span></div>
+      <div><b>120</b><span data-i18n="n.fps">FPS no player de animação</span></div>
+      <div><b>2048</b><span data-i18n="n.px">px no maior lado de um quadro</span></div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="funcoes" aria-labelledby="h-funcoes">
+    <header class="sec__head">
+      <h2 id="h-funcoes" data-i18n="f.titulo">Veja cada função funcionando</h2>
+      <p class="muted" data-i18n="f.sub">Todas as gravações são do app de verdade, com dados de exemplo.</p>
+    </header>
+    <div class="feat">
+      <div class="feat__list" role="tablist" aria-label="Funções" id="tabs"></div>
+      <div class="feat__panel" role="tabpanel" id="painel" aria-live="polite">
+        <figure class="frame">
+          <video id="featVideo" muted loop playsinline preload="metadata" aria-label=""></video>
+          <div class="vctl">
+            <button type="button" class="chip" id="pausar" data-i18n="pausar">Pausar</button>
+            <button type="button" class="chip" id="ampliar" data-i18n="ampliar">Ampliar</button>
+            <a class="chip" id="gif" download data-i18n="gif">Baixar GIF</a>
+          </div>
+        </figure>
+        <div class="feat__info">
+          <h3 id="fTitulo"></h3>
+          <p id="fTexto"></p>
+          <ul id="fLista"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="galeria" aria-labelledby="h-galeria">
+    <header class="sec__head">
+      <h2 id="h-galeria" data-i18n="g.titulo">A interface, de perto</h2>
+      <p class="muted" data-i18n="g.sub">Clique em uma imagem para ampliar.</p>
+    </header>
+    <div class="gal" id="gal"></div>
+  </section>
+
+  <section class="band" id="jogos" aria-labelledby="h-jogos">
+    <div class="wrap sec">
+      <header class="sec__head">
+        <h2 id="h-jogos" data-i18n="j.titulo">Do desenho ao jogo</h2>
+        <p class="muted" data-i18n="j.sub">O mesmo arquivo segue do quadro em branco até o motor, sem passos manuais no meio.</p>
+      </header>
+      <ol class="steps">
+        <li><h3 data-i18n="j.s1t">Desenhe</h3><p data-i18n="j.s1">Lápis, formas, degradê e paletas clássicas, em quadros de até 2048 × 2048 px.</p></li>
+        <li><h3 data-i18n="j.s2t">Anime</h3><p data-i18n="j.s2">Frames em um contêiner viram animação. Grupos como andar e atacar viram tags.</p></li>
+        <li><h3 data-i18n="j.s3t">Exporte</h3><p data-i18n="j.s3">Cada tag vai para o GIF, o .aseprite e o Godot como uma animação separada.</p></li>
+      </ol>
+      <div class="formats" role="table" aria-label="Formatos de exportação">
+        <div role="row"><span role="cell">PNG</span><span role="cell" data-i18n="x.png">de 1× a 16×, com ou sem fundo, ou copiado para a área de transferência</span></div>
+        <div role="row"><span role="cell">GIF</span><span role="cell" data-i18n="x.gif">animado, com a tag escolhida</span></div>
+        <div role="row"><span role="cell">.aseprite</span><span role="cell" data-i18n="x.ase">camadas, mesclagem, frames e tags; também importa</span></div>
+        <div role="row"><span role="cell">Sprite sheet</span><span role="cell" data-i18n="x.sheet">PNG + JSON no formato do Aseprite; também importa em grade</span></div>
+        <div role="row"><span role="cell">Godot 4</span><span role="cell" data-i18n="x.godot">nome.png e nome.tres (SpriteFrames), uma animação por tag</span></div>
+        <div role="row"><span role="cell">SVG</span><span role="cell" data-i18n="x.svg">vetor do quadro, sem borrar</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="rodar" aria-labelledby="h-rodar">
+    <div class="run">
+      <div>
+        <h2 id="h-rodar" data-i18n="r.titulo">Rode no seu computador</h2>
+        <p class="muted" data-i18n="r.texto">Precisa de Node 22 ou mais novo. O editor abre em localhost:5190 e salva tudo no próprio navegador.</p>
+        <div class="cta">
+          <a class="btn btn--main" href="https://github.com/isaac-const/kixel" target="_blank" rel="noopener" data-i18n="r.codigo">Ver o código no GitHub</a>
+          <a class="btn" href="https://github.com/isaac-const/kixel/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="r.log">Histórico de mudanças</a>
+        </div>
+      </div>
+      <div class="code">
+        <button type="button" class="chip" id="copiar" data-i18n="copiar">Copiar</button>
+        <pre><code id="cmd">git clone https://github.com/isaac-const/kixel.git
+cd kixel
+npm install
+npm run dev</code></pre>
+      </div>
+    </div>
+    <ul class="inside">
+      <li data-i18n="d1">Núcleo em TypeScript puro, sem framework de interface.</li>
+      <li data-i18n="d2">Renderização em WebGL2: os quadros de uma página saem em uma só chamada de desenho.</li>
+      <li data-i18n="d3">Desfazer por diferença: guarda só a área alterada de cada traço.</li>
+      <li data-i18n="d4">Tudo salvo no navegador (IndexedDB). O arquivo .kixel leva o projeto para outro lugar.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span>Kixel · <a href="https://github.com/isaac-const" target="_blank" rel="noopener">isaac-const</a></span>
+    <span class="muted" data-i18n="foot">Gravações e capturas feitas no app real, com dados de exemplo.</span>
+  </div>
+</footer>
+
+<dialog id="modal" aria-label="Vídeo ampliado">
+  <div class="modal__bar"><b id="mTitulo"></b><span class="grow"></span><button type="button" class="chip" id="mFull" data-i18n="full">Tela cheia</button><button type="button" class="chip" id="mFechar" data-i18n="fechar">Fechar</button></div>
+  <video id="mVideo" controls loop playsinline></video>
+</dialog>
+<dialog id="lightbox" aria-label="Imagem ampliada">
+  <div class="modal__bar"><b id="lTitulo"></b><span class="grow"></span><button type="button" class="chip" id="lFechar" data-i18n="fechar">Fechar</button></div>
+  <img id="lImg" alt="">
+</dialog>
+<script src="vitrine.js" defer></script>
+</body>
+</html>
