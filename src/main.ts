@@ -1084,7 +1084,7 @@ function reorder(front: boolean) {
     const rest = doc.zorder.filter(k => !set.has(k)), moved = doc.zorder.filter(k => set.has(k))
     doc.zorder = front ? [...rest, ...moved] : [...moved, ...rest]
   }, true, S.selNote ? [S.selNote] : [])
-  toast(front ? 'Trazido para frente na lista de camadas.' : 'Enviado para trás na lista de camadas.')
+  toast(front ? 'Trazido para frente na lista de objetos.' : 'Enviado para trás na lista de objetos.')
 }
 type ShapeState = { x: number; y: number; w: number; h: number; bufs: Uint8Array[] }
 const shapeState = (f: Frame): ShapeState => ({ x: f.x, y: f.y, w: f.w, h: f.h, bufs: (f.layers ? f.layers.map(l => l.px) : [f.px]).map(b => b.slice()) })

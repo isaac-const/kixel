@@ -26,7 +26,7 @@ const HELP: [string, [string, string][]][] = [
   ['Ferramentas', [['Selecionar', 'V'], ['Mão (ou segure Espaço)', 'H'], ['Lápis', 'B'], ['Borracha', 'E'], ['Balde', 'G'], ['Conta-gotas', 'I'], ['Linha', 'L'], ['Retângulo', 'U'], ['Elipse', 'O'], ['Polígono', 'P'], ['Curva', 'C'], ['Degradê', 'R'], ['Seleção de pixels', 'M'], ['Laço', 'Q'], ['Varinha mágica', 'W'], ['Quadro', 'F'], ['Contêiner', 'S'], ['Animação', 'A'], ['Nota', 'T']]],
   ['Desenho', [['Pincel menor / maior', '[  ]'], ['Espelho horizontal', 'X'], ['Espelho vertical', 'Y'], ['Cor da paleta', '1 a 0'], ['Travar ângulo, quadrado, círculo', 'Shift'], ['Apagar com o botão direito', 'Lápis / Borracha']]],
   ['Quadros e seleção', [['Selecionar vários', 'Shift + clique'], ['Selecionar tudo', 'Ctrl+A'], ['Agrupar em contêiner', 'Ctrl+G'], ['Desagrupar', 'Ctrl+Shift+G'], ['Duplicar', 'Ctrl+D'], ['Copiar / Colar', 'Ctrl+C / V'], ['Renomear', 'F2'], ['Excluir', 'Delete'], ['Mover 1 pixel', 'Setas'], ['Sem grudar nas guias', 'Ctrl ao arrastar']]],
-  ['Cores',[['Sombra: clarear / escurecer','D / Alt'],['Pontilhado','Painel Ferramenta'],['Contorno, ajustar cores','Painel Cor']]],
+  ['Cores',[['Sombra: clarear / escurecer','D / Alt'],['Pontilhado','Barra de cima'],['Contorno, ajustar cores','Aba Quadro']]],
   ['Seleção de pixels (M)', [['Esticar ou amassar', 'Arraste as alças'], ['Manter a proporção', 'Shift + alça'], ['Mover a seleção', 'Arrastar / setas'], ['Arrastar uma cópia', 'Alt + arrastar'], ['Espelhar horizontal / vertical', 'Shift+H / V'], ['Girar 90°', 'Shift+R'], ['Selecionar tudo / desmarcar', 'Ctrl+A / Ctrl+D'], ['Inverter a seleção', 'Ctrl+Shift+I'], ['Laço, varinha mágica', 'Q, W'], ['Girar em ângulo', 'Menu do botão direito'], ['Somar à seleção', 'Shift + clique']]],
   ['Ordem e forma', [['Trazer para frente', 'Ctrl+]'], ['Enviar para trás', 'Ctrl+['], ['Espelhar horizontal / vertical', 'Shift+H / V'], ['Girar 90°', 'Shift+R'], ['Ocultar', 'Ctrl+Shift+H'], ['Bloquear imagem', 'Ctrl+Shift+L']]],
   ['Tela', [['Ver tudo', 'Shift+1'], ['Ir até o quadro', 'Shift+2'], ['Zoom', 'Roda do mouse'], ['Mover a tela', 'Botão do meio / Espaço'], ['Menu do que está sob o cursor', 'Botão direito']]],
@@ -316,6 +316,15 @@ export function initUI(c: any): UI {
   $('export').onclick = () => void core.exportAs(val('efmt').value, val('escale').value, val('ebg').checked, val('eanim').checked, { pad: Math.max(0, Math.min(64, Number(val('spad').value) || 0)), cols: Math.max(0, Math.min(64, Number(val('scols').value) || 0)), trim: val('strim').checked })
   $('ecopy').onclick = () => void core.copyPng(val('escale').value, val('ebg').checked)
   val('escale').onchange = () => panels(true); val('efmt').onchange = () => panels(true)
+  // formatos como cartões: nome e para que serve, um clique escolhe (o select fica escondido e guarda o valor)
+  const FMT: Record<string, [string, string]> = { png: ['image', 'Imagem ampliada, sem suavizar'], ase: ['layers', 'Abre no Aseprite com as camadas'], sheet: ['sheet', 'Todos os quadros numa imagem, com JSON'], svg: ['code', 'Vetor: cada pixel vira um quadrado'], godot: ['code', 'Sprite sheet e SpriteFrames (.tres)'], gpl: ['droplet', 'Paleta de cores do quadro'] }
+  for (const o of val('efmt').querySelectorAll('option')) {
+    const b = document.createElement('button'), [ic, sub] = FMT[o.value] ?? ['download', '']
+    b.className = 'fmt'; b.dataset.fmt = o.value; b.setAttribute('role', 'radio'); b.innerHTML = icon(ic) + '<span class="tx"><b></b><small></small></span>'
+    b.querySelector('b')!.textContent = o.textContent; b.querySelector('small')!.textContent = sub
+    b.onclick = () => { val('efmt').value = o.value; panels(true) }
+    $('fmtlist').append(b)
+  }
 
   // ------------------------------------------------------------ desempenho
   for (const b of document.querySelectorAll<HTMLButtonElement>('.stress [data-n]')) b.onclick = () => core.spawn(Number(b.dataset.n))
@@ -470,8 +479,19 @@ export function initUI(c: any): UI {
 
   // ------------------------------------------------------------ animação (contêiner = sequência de quadros; o player fica na tela, em player.ts)
   const fpsOf = (k: Cont) => k.fps ?? 8
+  // animação em foco: o contêiner selecionado ou o contêiner do quadro selecionado
+  function animK(): Cont | null {
+    if (S.selCont) return S.selCont as Cont
+    const f = single() ?? frameList()[0]; if (!f || f.parent === undefined) return null
+    return (doc.conts.get(f.parent) as Cont) ?? null
+  }
+  $('mkanim2').onclick = () => core.newAnimation()
+  $('nonenew').onclick = () => core.setTool('frame')
   function syncAnim() {
-    const k = S.selCont as Cont | null; if (!k) return
+    const k = animK(), nF = frameList().length
+    show('animempty', !k); show('animbox', !!k)
+    for (const id of ['atitle', 'aetitle']) { $(id).textContent = k ? core.cname(k) : 'Animação'; $(id).translate = !k }
+    if (!k) { $('animemptyt').textContent = nF >= 2 ? 'Junte os quadros selecionados numa animação: eles viram frames que tocam em loop.' : nF === 1 ? 'Este quadro não faz parte de uma animação. Selecione 2 ou mais quadros para criar uma.' : 'Selecione um quadro de uma animação, ou 2 ou mais quadros para criar uma.'; show('mkanim2', nF >= 2); return }
     const list: Frame[] = core.animFrames(k), same = core.animSame(list)
     $('animnote').textContent = !k.anim ? 'Ligue o player para ver os quadros do contêiner tocando em loop, ao lado dele, na tela.' : list.length < 2 ? 'Jogue 2 ou mais quadros de mesmo tamanho dentro do contêiner. Eles tocam no player em ordem de posição.' : same ? `${list.length} frames. Ordem: de cima para baixo, da esquerda para a direita.` : 'Os quadros têm tamanhos diferentes: igualem para exportar.'
     { // chips das ações (tags): trocam o que o player e as exportações usam
@@ -488,14 +508,14 @@ export function initUI(c: any): UI {
     const can = list.length >= 2 && same
     for (const id of ['gifout', 'aseanim', 'godotout']) $(id).toggleAttribute('disabled', !can)
   }
-  $('animtl').onclick = () => { const k = S.selCont; if (k) core.openTimeline(k) }
-  $('animtoggle').onclick = () => { const k = S.selCont; if (k) core.setAnim(k, !k.anim) }
-  val('fps').onchange = () => { const k = S.selCont; if (k) { k.fps = Math.max(1, Math.min(120, Number(val('fps').value) || 8)); core.touch() } }
-  $('animorder').onclick = () => { const k = S.selCont; if (k) core.setAnimOrder(k, undefined) }
-  $('animnew').onclick = () => { const k = S.selCont; if (k) core.animAddFrame(k) }
-  $('gifout').onclick = () => { const k = S.selCont; if (k) core.exportGif(k, fpsOf(k), val('gifscale').value, false) }
-  $('aseanim').onclick = () => { const k = S.selCont; if (k) void core.exportAseAnim(k, fpsOf(k)) }
-  $('godotout').onclick = () => { const k = S.selCont; if (k) core.exportGodot(k) }
+  $('animtl').onclick = () => { const k = animK(); if (k) core.openTimeline(k) }
+  $('animtoggle').onclick = () => { const k = animK(); if (k) core.setAnim(k, !k.anim) }
+  val('fps').onchange = () => { const k = animK(); if (k) { k.fps = Math.max(1, Math.min(120, Number(val('fps').value) || 8)); core.touch() } }
+  $('animorder').onclick = () => { const k = animK(); if (k) core.setAnimOrder(k, undefined) }
+  $('animnew').onclick = () => { const k = animK(); if (k) core.animAddFrame(k) }
+  $('gifout').onclick = () => { const k = animK(); if (k) core.exportGif(k, fpsOf(k), val('gifscale').value, false) }
+  $('aseanim').onclick = () => { const k = animK(); if (k) void core.exportAseAnim(k, fpsOf(k)) }
+  $('godotout').onclick = () => { const k = animK(); if (k) core.exportGodot(k) }
 
   // ------------------------------------------------------------ notas
   let noteEd: HTMLTextAreaElement | null = null, noteEdId = 0
@@ -666,15 +686,14 @@ export function initUI(c: any): UI {
     core.syncSel()
     const frames = frameList(), nF = frames.length, f1 = single(), k = S.selCont as Cont | null, r = S.selRef as Ref | null, draw = DRAW.includes(S.tool)
     const note = S.selNote as any, none = !nF && !k && !r && !note
-    const tabs = nF > 0
-    if (!tabs) tab = 'cor'
-    if (tab === 'camadas' && nF !== 1) tab = 'cor'
-    show('tabs', tabs); $('tabs').querySelector<HTMLElement>('[data-tab=camadas]')!.hidden = nF !== 1
-    for (const b of document.querySelectorAll<HTMLElement>('#tabs [data-tab]')) b.classList.toggle('on', b.dataset.tab === tab)
-    show('s-frame', tabs && tab === 'quadro'); show('s-bg', tabs && tab === 'quadro'); show('s-layers', nF === 1 && tab === 'camadas')
-    show('s-cont', !!k); show('s-ref', !!r); show('s-note', !!note)
-    show('s-align', tabs && tab === 'quadro' && nF >= 2); show('s-sel', tabs && tab === 'cor')
-    show('s-color', none || (tabs && tab === 'cor') || (!tabs && draw)); show('s-adjust', nF >= 1 && (!tabs || tab === 'cor')); show('s-refadd', none); show('s-export', (tabs && tab === 'exportar'))
+    const tabs = nF > 0, ka = animK(), T = tab
+    // abas fixas: o conteúdo muda com a seleção, nunca com a ferramenta
+    $('tabq').textContent = nF ? 'Quadro' : k ? 'Contêiner' : note ? 'Nota' : r ? 'Imagem' : 'Quadro'
+    for (const b of document.querySelectorAll<HTMLElement>('#tabs [data-tab]')) { const on = b.dataset.tab === T; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)) }
+    show('s-color', T === 'cor'); show('s-sel', T === 'cor' && tabs)
+    show('s-frame', T === 'quadro' && tabs); show('s-layers', T === 'quadro' && nF === 1); show('s-bg', T === 'quadro' && tabs); show('s-align', T === 'quadro' && nF >= 2); show('s-adjust', T === 'quadro' && tabs)
+    show('s-cont', T === 'quadro' && !!k); show('s-note', T === 'quadro' && !!note); show('s-ref', T === 'quadro' && !!r); show('s-none', T === 'quadro' && none); show('s-refadd', T === 'quadro' && none)
+    show('s-anim', T === 'anim'); show('s-animexp', T === 'exportar' && !!ka); show('s-export', T === 'exportar' && tabs); show('s-expempty', T === 'exportar' && !tabs && !ka)
     // árvore
     const key = `${doc.version}|${doc.zorder.length}|${[...selSet].map((x: Frame) => x.id).join(',')}|${S.selCont?.id ?? 0}|${S.selRef?.id ?? 0}`
     if (key !== treeKey && !document.querySelector('#tree input.ren')) { treeKey = key; buildTree() }
@@ -700,7 +719,7 @@ export function initUI(c: any): UI {
       $('fbgnone').classList.toggle('on', !(f1 ?? frames[0]).bg)
       const info = nF === 1 ? `${core.fname(f1!)} · ${f1!.w} × ${f1!.h} px` : `${nF} quadros: um PNG para cada`
       $('einfo').textContent = info
-      $('etitle').textContent = nF === 1 ? 'Exportar PNG' : `Exportar ${nF} PNG`
+      $('etitle').textContent = nF === 1 ? 'Exportar quadro' : `Exportar ${nF} quadros`
       const sc = val('escale').value; $('esize').textContent = nF === 1 ? `Sai com ${f1!.w * core.exportScale(f1!, sc)} × ${f1!.h * core.exportScale(f1!, sc)} px (${core.exportScale(f1!, sc)}×)` : 'Um arquivo por quadro'
       $('ecopy').hidden = nF !== 1
     }
@@ -718,6 +737,7 @@ export function initUI(c: any): UI {
     if (nF || true) {
       const fmt = val('efmt').value, notes: Record<string, string> = { png: 'Imagem comum, ampliada na escala escolhida, sem suavizar.', ase: 'Abre no Aseprite com as camadas do quadro. Vários quadros do mesmo tamanho podem virar uma animação.', sheet: 'Junta os quadros selecionados numa imagem só e gera um JSON com as posições (formato do Aseprite, aceito em Godot, Phaser e outros). Dá para deixar espaço entre eles e cortar o vazio.', svg: 'Imagem vetorial: cada pixel vira um retângulo. Pode ser ampliada sem perder nitidez.', gpl: 'Paleta do quadro em .gpl (Aseprite, GIMP, Krita). Não precisa de quadro selecionado.' }
       $('efmtnote').textContent = notes[fmt]
+      for (const b of $('fmtlist').querySelectorAll<HTMLElement>('.fmt')) { const on = b.dataset.fmt === fmt; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)) }
       show('sheetopts', fmt === 'sheet'); show('escalerow', fmt === 'png' || fmt === 'svg'); show('ebgrow', fmt !== 'gpl' && fmt !== 'ase'); show('eanimrow', false)
       show('eanimrow', fmt === 'ase' && nF > 1); $('ecopy').hidden = nF !== 1 || fmt !== 'png'
       if (fmt === 'ase') { show('ebgrow', nF > 1) ; for (const l of $('ebgrow').querySelectorAll('label')) (l as HTMLElement).hidden = l.id !== 'eanimrow' }

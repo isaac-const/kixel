@@ -476,3 +476,27 @@ details.acc>summary{min-height:38px}details.acc>summary span[data-icon]{display:
 .cpop .tgl{width:100%}
 .onionbox{display:grid;gap:6px;margin-bottom:8px}
 @media (min-width:901px){#zoombox{top:auto;bottom:14px;right:14px}}
+/* painel com abas fixas (proposta A) */
+#right [hidden]{display:none!important}
+details.acc2>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:30px;font:650 11.5px var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+details.acc2>summary::-webkit-details-marker{display:none}
+details.acc2>summary::after{content:"▸";font-size:12px}
+details.acc2[open]>summary::after{content:"▾"}
+details.acc2>summary:hover{color:var(--ink)}
+details.acc2[open]>summary{margin-bottom:8px}
+#animempty .hint{margin-bottom:10px}
+.fmtlist{display:grid;gap:6px;margin-bottom:10px}
+.fmt{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left;width:100%;min-height:0;padding:8px 10px;border-radius:10px;background:var(--sunk);border:1px solid var(--line)}
+.fmt svg{width:16px;height:16px;flex:none;color:var(--mut)}
+.fmt .tx{display:flex;flex-direction:column;min-width:0}
+.fmt b{font:600 12.5px var(--f-ui);color:var(--ink)}
+.fmt small{font:400 11.5px/1.3 var(--f-ui);color:var(--mut)}
+.fmt.on{border-color:var(--acc);background:#4de3b514}.fmt.on svg{color:var(--acc)}
+details.acc2{padding:0}
+#s-layers .row:has(#lblend){flex-wrap:wrap}#s-layers .row:has(#lblend)>*{flex:1 1 100%}
+#s-layers #llock{justify-content:flex-start}
+#efmtnote{display:none}
+@media (max-width:900px){
+  #ctx{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent);padding-right:24px}
+  .tabs2 button{min-height:44px}
+}

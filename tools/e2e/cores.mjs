@@ -18,7 +18,7 @@ await click(10, 10); const n = await count(); ok('pontilhado 50% pinta metade do
 await pg.keyboard.press('Control+z'); await pg.evaluate(() => { __app.S.dither = 0; __app.S.brush = 1; __app.ui.ctxSync() })
 // contorno
 await pg.evaluate(() => { __app.S.color = [0, 0, 0, 255] })
-await pg.click('#adjout'); const n2 = await count(); ok('contorno 4x4 adiciona 16 pixels', n2 === 32, String(n2))
+await pg.click('#tabs [data-tab=quadro]'); await pg.click('#adjbox summary'); await pg.click('#adjout'); const n2 = await count(); ok('contorno 4x4 adiciona 16 pixels', n2 === 32, String(n2))
 await pg.keyboard.press('Control+z')
 // ajustar cores: brilho +30, inverter
 await pg.evaluate(() => { const s = document.getElementById('adjl'); s.value = '30'; s.dispatchEvent(new Event('input')) }); await pg.click('#adjgo')
@@ -27,6 +27,6 @@ await pg.keyboard.press('Control+z'); await pg.click('#adjinv'); const iv = awai
 await pg.keyboard.press('Control+z')
 // rampa
 await pg.evaluate(() => { __app.S.color = [200, 100, 50, 255] }); const before = await pg.evaluate(() => __app.S.mine.length)
-await pg.click('#palramp'); const after = await pg.evaluate(() => __app.S.mine.length); ok('rampa adicionou 7 tons', after - before === 7, `${before} -> ${after}`)
+await pg.click('#tabs [data-tab=cor]'); await pg.click('#palramp'); const after = await pg.evaluate(() => __app.S.mine.length); ok('rampa adicionou 7 tons', after - before === 7, `${before} -> ${after}`)
 await pg.screenshot({ path: '/tmp/shots/v13-cores.png' })
 await t.done()
