@@ -84,7 +84,8 @@ a{color:inherit}button{font:inherit;color:inherit}
 .tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:13px 16px;border:1px solid transparent;border-radius:12px;background:none;cursor:pointer;min-height:56px}
 .tab b{font-size:16.5px;letter-spacing:-.01em}.tab span{font-size:14px;color:var(--mut)}
 .tab:hover{background:var(--bg2)}
-.tab[aria-selected=true]{background:var(--card);border-color:var(--line);box-shadow:inset 3px 0 0 var(--mint)}
+.tab[aria-selected=true]{background:var(--card);border-color:var(--line);border-color:var(--mint);box-shadow:0 0 0 1px var(--mint)}
+.tab:focus-visible{border-radius:12px}
 .feat__panel{display:grid;gap:22px;min-width:0}
 .vctl{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .feat__info h3{font-size:26px;letter-spacing:-.025em;margin-bottom:8px}
