@@ -2248,6 +2248,8 @@ cam = { x: 0, y: 0, zoom: Math.max(1, Math.floor(Math.min(cssW, cssH) / 24)) }
 requestAnimationFrame(tick)
 {
   const q = new URLSearchParams(location.search), n = Number(q.get('auto'))
+  // medir desempenho é ferramenta de desenvolvimento: só aparece com ?perf na URL
+  if (!q.has('perf') && !n) $('perf').hidden = true
   if (n > 0) { spawn(n); setTimeout(async () => { await runBench(Number(q.get('s')) || 10); document.title = 'bench-pronto' }, 1500) }
   else toast(matchMedia('(pointer:coarse)').matches ? 'Dica: 2 dedos movem a tela e dão zoom · toque rápido com 2 dedos desfaz.' : 'Dica: B lápis · E borracha · G balde · F quadro · S contêiner · Shift + clique seleciona vários · Espaço move a tela.')
 }
