@@ -125,6 +125,7 @@ function safeArea() {
   const st = $('stage').getBoundingClientRect(); let t = 0, b = 0
   for (const id of ['ctx', 'mtop']) { const e = document.getElementById(id); if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) t = Math.max(t, r.bottom - st.top) } }
   for (const id of ['tools', 'palette2']) { const e = document.getElementById(id); if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) b = Math.max(b, st.bottom - r.top) } }
+  { const z = document.getElementById('zoombox'); if (z && z.offsetParent) { const r = z.getBoundingClientRect(); if (r.top > st.top + st.height / 2) b = Math.max(b, st.bottom - r.top) } } // zoom no canto de baixo
   t = Math.min(t, cssH * 0.3); b = Math.min(b, cssH * 0.3)
   return { t, b }
 }

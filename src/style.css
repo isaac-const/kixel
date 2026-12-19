@@ -475,7 +475,13 @@ details.acc>summary{min-height:38px}details.acc>summary span[data-icon]{display:
 .cpop{position:absolute;z-index:20;display:grid;gap:6px;padding:8px;width:210px;background:var(--p);border:1px solid #3a3d49;border-radius:12px;box-shadow:0 14px 40px #0008}
 .cpop .tgl{width:100%}
 .onionbox{display:grid;gap:6px;margin-bottom:8px}
-@media (min-width:901px){#zoombox{top:auto;bottom:14px;right:14px}}
+/* zoom no canto de baixo; acima da barra de ferramentas quando a tela não tem largura para os dois lado a lado */
+@media (min-width:901px){#zoombox{top:auto;bottom:78px;right:14px}}
+@media (min-width:1700px){#zoombox{bottom:14px}}
+.zur{display:none!important}
+.zsep{width:1px;height:20px;background:var(--line);margin:0 2px}
+/* telas de notebook: desfazer e refazer descem para o canto do zoom, para as opções caberem na barra de cima */
+@media (min-width:901px) and (max-width:1500px){#ctx #undo,#ctx #redo,#ctx .sep,#ctool{display:none}#zoombox .zur{display:inline-flex!important}#zoombox .zsep{display:block!important}}
 /* painel com abas fixas (proposta A) */
 #right [hidden]{display:none!important}
 details.acc2>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:30px;font:650 11.5px var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
@@ -500,3 +506,4 @@ details.acc2{padding:0}
   #ctx{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent);padding-right:24px}
   .tabs2 button{min-height:44px}
 }
+@media (min-width:901px) and (max-width:1500px){#ctx{gap:4px;padding:5px}.cxs{padding-left:7px}}

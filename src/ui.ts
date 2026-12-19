@@ -486,6 +486,7 @@ export function initUI(c: any): UI {
     return (doc.conts.get(f.parent) as Cont) ?? null
   }
   $('mkanim2').onclick = () => core.newAnimation()
+  $('zundo').onclick = () => $('undo').click(); $('zredo').onclick = () => $('redo').click()
   $('nonenew').onclick = () => core.setTool('frame')
   function syncAnim() {
     const k = animK(), nF = frameList().length
