@@ -13,6 +13,7 @@ ok('3 quadros novos (a célula vazia foi ignorada)', info.n - before === 3, JSON
 ok('viraram um contêiner de animação', info.conts.length === 1 && info.conts[0].anim, JSON.stringify(info.conts))
 // modo vai e volta: lê o canvas do player ao longo do tempo
 await pg.evaluate(() => { const k = [...__app.doc.conts.values()][0]; k.fps = 60; k.loop = 'pingpong'; __app.doc.version++ })
+await pg.waitForSelector('.aplayer canvas', { timeout: 5000 }); await pg.waitForTimeout(300) // espera o player montar antes de ler
 const seq = []
 for (let i = 0; i < 60; i++) { seq.push(await pg.evaluate(() => { const cv = document.querySelector('.aplayer canvas'); if (!cv) return '?'; const d = cv.getContext('2d').getImageData(0, 0, 1, 1).data; return d[0] > 200 ? 'R' : d[1] > 200 ? 'G' : 'B' })); await pg.waitForTimeout(25) }
 const str = seq.join('').replace(/(.)\1+/g, '$1')

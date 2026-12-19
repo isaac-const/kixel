@@ -3,6 +3,9 @@ import fs from 'node:fs'
 const t = await open({ lang: process.argv[2], frame: false })
 const { pg } = t
 pg.on('dialog', d => d.accept('8x8'))
+// gera a própria folha de 6 cores (antes dependia do arquivo deixado pelo tags.mjs)
+const b64 = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 48; c.height = 8; const x = c.getContext('2d'); ['#f00', '#0f0', '#00f', '#ff0', '#0ff', '#f0f'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 8, 0, 8, 8) }); return c.toDataURL('image/png').split(',')[1] })
+fs.writeFileSync('/tmp/sheet6.png', Buffer.from(b64, 'base64'))
 await pg.setInputFiles('#sheetfile', '/tmp/sheet6.png'); await pg.waitForTimeout(700)
 // tags: andar = frames 1..3, atacar = 5..6 (índices na ordem)
 await pg.evaluate(() => { const k = [...__app.doc.conts.values()][0]; const fr = __app.doc.members(k.id).frames.sort((a, b) => a.x - b.x); k.tags = [{ id: 1, name: 'andar', ids: fr.slice(0, 3).map(f => f.id) }, { id: 2, name: 'atacar', ids: fr.slice(4, 6).map(f => f.id), loop: 'pingpong' }]; __app.selectCont(k) })
