@@ -247,7 +247,7 @@ function outlineAuto(diag = false) {
     if (src[(y * W + x) * 4 + 3] > 0) continue
     if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1) || (diag && (solid(x - 1, y - 1) || solid(x + 1, y - 1) || solid(x - 1, y + 1) || solid(x + 1, y + 1)))) { setPx(s, x, y, c); n++ }
   }
-  if (!n) { toast('Não há onde desenhar o contorno.'); return }
+  if (!n) { toast('Sem espaço para o contorno.'); return }
   stroke = s; commitStroke(); edited(s); toast('Contorno desenhado.')
 }
 /** Escurece ou clareia um pixel do traço (sempre a partir do original, então passar duas vezes não acumula). */
@@ -309,7 +309,7 @@ function strokeTo(s: Stroke, x: number, y: number) {
 }
 const activeLayerVisible = (f: Frame) => !f.layers || !!f.layers.find(l => l.id === f.activeLayer)?.vis
 function newStroke(f: Frame, erase: boolean): Stroke | null {
-  if (!activeLayerVisible(f)) { toast('A camada ativa está oculta. Mostre-a (ícone do olho) para desenhar.'); return null }
+  if (!activeLayerVisible(f)) { toast('A camada ativa está oculta.'); return null }
   const buf = doc.activeBuf(f)
   return { f, lock: !!f.layers?.find(l => l.id === f.activeLayer)?.lock, lid: f.layers ? f.activeLayer : 1, buf, before: buf.slice(), minx: 1e9, miny: 1e9, maxx: -1, maxy: -1, last: null, path: [], erase }
 }
@@ -460,7 +460,7 @@ function layerToggle(f: Frame, id: number) {
   set(!v); doc.push({ undo: () => set(v), redo: () => set(!v) }); touch()
 }
 function layerSetProp(f: Frame, key: 'blend' | 'lock', value: Blend | boolean) {
-  const L = f.layers; if (!L) { toast('Crie uma segunda camada para usar isso.'); return }
+  const L = f.layers; if (!L) { toast('Precisa de uma segunda camada.'); return }
   layerOp(f, () => { const i = L.findIndex(l => l.id === f.activeLayer); if (i >= 0) L[i] = { ...L[i], [key]: key === 'blend' && value === 'normal' ? undefined : value } })
 }
 function layerRename(f: Frame, id: number, name: string) {
@@ -491,20 +491,20 @@ function createContainer(x: number, y: number, w: number, h: number, fr: Frame[]
   selectCont(c); touch(); return c
 }
 function groupSelection(name?: string): Cont | null {
-  const list = selFrames(); if (!list.length) { toast('Selecione quadros para agrupar (Shift + clique nos nomes).'); return null }
+  const list = selFrames(); if (!list.length) { toast('Selecione os quadros para agrupar (Shift + clique).'); return null }
   const b = boundsOf(list), pad = contPad(list)
   const k = createContainer(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2, list, [], name)
-  toast(`${list.length} quadro${list.length > 1 ? 's' : ''} em um contêiner. Arraste o contêiner para mover todos juntos.`)
+  toast('Contêiner criado.')
   return k
 }
 /** Animação = contêiner com o player ligado: os quadros de dentro tocam em loop ao lado dele. */
-function setAnim(k: Cont, on: boolean) { change([], [], [k], () => { k.anim = on || undefined }); toast(on ? 'Player ligado: os quadros do contêiner tocam ao lado dele.' : 'Player desligado.') }
+function setAnim(k: Cont, on: boolean) { change([], [], [k], () => { k.anim = on || undefined }); toast(on ? 'Prévia ligada.' : 'Player desligado.') }
 function newAnimation() {
   if (selFrames().length) createAnimation()
-  else { setTool('anim'); toast('Arraste sobre os quadros que formam a animação. Eles tocam num player ao lado.') }
+  else { setTool('anim'); toast('Arraste sobre os quadros da animação.') }
 }
 function createAnimation() {
-  if (!selFrames().length) { toast('Selecione os quadros da animação (Shift + clique nos nomes).'); return }
+  if (!selFrames().length) { toast('Selecione os quadros da animação (Shift + clique).'); return }
   const k = groupSelection(freeName(tr('Animação'), new Set([...doc.conts.values()].map(cname)))); if (k) setAnim(k, true)
 }
 function ungroup(c: Cont) {
@@ -517,7 +517,7 @@ function ungroup(c: Cont) {
     undo() { if (!doc.conts.has(data.id)) doc.addCont(data.x, data.y, data.w, data.h, data.name, data.id); applySnap(before) },
     redo() { applySnap(after); const k = doc.conts.get(data.id); if (k) doc.removeCont(k); touch() }
   })
-  clearSel(); touch(); toast('Contêiner desfeito. Os quadros continuam onde estavam.')
+  clearSel(); touch(); toast('Contêiner desfeito.')
 }
 function fitContainer(c: Cont) {
   const m = doc.members(c.id), items = [...m.frames, ...m.refs]; if (!items.length) return
@@ -560,7 +560,7 @@ function addImage(canvas: HTMLCanvasElement, name: string) {
   const r = doc.addRef(canvas, name, rx, ry, w, h)
   doc.push({ undo: () => { doc.removeRef(r); R.dropRef(r); touch() }, redo: () => { doc.insertRef(r); touch() } })
   selectRef(r); fitRect(boundsOf([r]), 0.8); touch()
-  toast(`Imagem "${name}" adicionada. Arraste para mover e puxe os cantos para mudar o tamanho.`)
+  toast(`Imagem "${name}" adicionada.`)
 }
 function removeRef(r: Ref) {
   const z = doc.zorder.indexOf('r:' + r.id)
@@ -594,7 +594,7 @@ function demoImage() {
 const targetFrame = (): Frame | null => { syncSel(); return S.sel ?? (S.lastSel && doc.frames.get(S.lastSel.id) === S.lastSel ? S.lastSel : null) }
 function pixelateRef(r: Ref) {
   const f = targetFrame()
-  if (!f) { toast('Clique no nome de um quadro para escolher onde aplicar.'); return }
+  if (!f) { toast('Escolha um quadro primeiro.'); return }
   if (!activeLayerVisible(f)) { toast('A camada ativa está oculta.'); return }
   const t = document.createElement('canvas'); t.width = f.w; t.height = f.h
   const x = t.getContext('2d', { willReadFrequently: true })!; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'
@@ -611,18 +611,18 @@ function pixelateRef(r: Ref) {
   }
   buf.set(out); doc.composite(f); R.upload(doc, f)
   doc.push(patchCmd(f.id, lid, before, readPatch(buf, f.w, 0, 0, f.w, f.h))); selectFrame(f); invalidate()
-  toast(`Imagem reduzida para ${f.w}×${f.h} com as ${pal.length} cores da paleta do quadro.`)
+  toast(`Imagem reduzida para ${f.w}×${f.h}, ${pal.length} cores.`)
 }
 function traceFit(r: Ref) {
   const f = targetFrame()
-  if (!f) { toast('Clique no nome de um quadro para escolher onde calcar.'); return }
+  if (!f) { toast('Escolha um quadro primeiro.'); return }
   change([f], [r], [], () => {
     const k = Math.min(f.w / r.nw, f.h / r.nh)
     r.w = r.nw * k; r.h = r.nh * k; r.x = f.x + (f.w - r.w) / 2; r.y = f.y + (f.h - r.h) / 2
     f.trace = true; f.bg = undefined; r.above = false
   })
   focusFrame(f)
-  toast('Imagem encaixada atrás do quadro, que ficou transparente. Baixe a opacidade se precisar ver melhor o desenho.')
+  toast('Imagem encaixada atrás do quadro.')
 }
 function pinRef(r: Ref) { $<HTMLImageElement>('pinimg').src = r.src.toDataURL('image/png'); r.pinned = true; $('pin').hidden = false }
 
@@ -649,7 +649,7 @@ function exportPng(scaleVal: string, withBg: boolean) {
 async function copyPng(scaleVal: string, withBg: boolean) {
   const f = selFrames()[0]; if (!f) { toast('Selecione um quadro para copiar.'); return }
   const o = renderFramePng(f, exportScale(f, scaleVal), withBg)
-  try { const blob: Blob = await new Promise(res => o.toBlob(b => res(b!), 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Imagem copiada. Cole em outro programa.') } catch { toast('O navegador não deixou copiar. Use "Baixar PNG".') }
+  try { const blob: Blob = await new Promise(res => o.toBlob(b => res(b!), 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Imagem copiada.') } catch { toast('Não deu para copiar. Baixe o PNG.') }
 }
 
 // ---------------------------------------------------------------- outros formatos e projeto
@@ -668,20 +668,20 @@ async function exportAs(fmt: string, scaleVal: string, withBg: boolean, anim: bo
   if (fmt === 'sheet') {
     const names = list.map(f => slug(f)), sh = buildSheet(list, names, 'spritesheet.png', withBg, sheetO)
     sh.canvas.toBlob(b => { download(b!, 'spritesheet.png'); setTimeout(() => download(new Blob([sh.json], { type: 'application/json' }), 'spritesheet.json'), 300) }, 'image/png')
-    toast(`Sprite sheet com ${list.length} quadro${list.length > 1 ? 's' : ''}: baixando spritesheet.png e spritesheet.json.`); return
+    toast('Sprite sheet baixada.'); return
   }
   if (fmt === 'ase') {
     if (anim && list.length > 1) {
-      if (list.some(f => f.w !== list[0].w || f.h !== list[0].h)) { toast('Para virar animação, todos os quadros precisam ter o mesmo tamanho.'); return }
-      download(await buildAseprite(list, true), `animacao-${list[0].w}x${list[0].h}.aseprite`); toast(`Arquivo .aseprite com ${list.length} frames de animação.`); return
+      if (list.some(f => f.w !== list[0].w || f.h !== list[0].h)) { toast('Para animar, os quadros precisam ter o mesmo tamanho.'); return }
+      download(await buildAseprite(list, true), `animacao-${list[0].w}x${list[0].h}.aseprite`); toast(`.aseprite com ${list.length} quadros.`); return
     }
     for (let i = 0; i < list.length; i++) { download(await buildAseprite([list[i]], false), `${slug(list[i])}-${list[i].w}x${list[i].h}.aseprite`); await new Promise(r => setTimeout(r, 250)) }
-    toast(list.length > 1 ? `${list.length} arquivos .aseprite baixados, com as camadas de cada quadro.` : 'Arquivo .aseprite baixado, com as camadas do quadro.')
+    toast(list.length > 1 ? `${list.length} arquivos .aseprite baixados.` : '.aseprite baixado.')
   }
 }
 async function saveProject() {
   const blob = await serializeProject(doc, { mine: S.mine, defaultPal: S.defaultPal })
-  download(blob, `${(wsMeta?.name ?? 'projeto').replace(/[^\p{L}\p{N}\- ]+/gu, '').trim().replace(/\s+/g, '-') || 'projeto'}.kixel`); toast(`Projeto salvo: ${doc.frames.size} quadros, ${doc.refs.length} imagens, ${doc.notes.length} notas.`)
+  download(blob, `${(wsMeta?.name ?? 'projeto').replace(/[^\p{L}\p{N}\- ]+/gu, '').trim().replace(/\s+/g, '-') || 'projeto'}.kixel`); toast('Projeto salvo.')
 }
 const loadCanvas = (url: string) => new Promise<HTMLCanvasElement>((res, rej) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d', { willReadFrequently: true })!.drawImage(im, 0, 0); res(c) }; im.onerror = () => rej(new Error('imagem inválida')); im.src = url })
 function resetDoc() {
@@ -716,7 +716,7 @@ async function openProject(file: Blob, quiet = false) {
   if (Array.isArray(d.mine)) { S.mine = d.mine; store.set('kixel-mine', JSON.stringify(S.mine)) }
   if (d.defaultPal) S.defaultPal = d.defaultPal
   doc.clearHistory(); touch(); fitAll(false)
-  if (!quiet) toast(`Projeto aberto: ${doc.frames.size} quadros, ${doc.refs.length} imagens, ${doc.notes.length} notas.`)
+  if (!quiet) toast('Projeto aberto.')
 }
 
 // ================================================================ paleta por quadro
@@ -787,7 +787,7 @@ function placeFrame(w: number, h: number, name?: string, at?: { x: number; y: nu
   const k = doc.contAt(f.x + w / 2, f.y + h / 2); if (k) f.parent = k.id
   setTool('pencil'); ui.sheet(null)
   if (!at) fitRect({ x: f.x, y: f.y, w: f.w, h: f.h }, 0.7)
-  toast(`${name ?? tr('Quadro')} · ${w} × ${h}${pal ? ` · paleta ${PALETTES.find(p => p.id === pal)?.name}` : ''}. Pronto para desenhar.`)
+  toast(`${name ?? tr('Quadro')} · ${w} × ${h}${pal ? ` · paleta ${PALETTES.find(p => p.id === pal)?.name}` : ''}`)
   return f
 }
 function finishFrameDrag() {
@@ -801,7 +801,7 @@ function finishFrameDrag() {
     const k = createContainer(x, y, fw, fh, inside, refs, isAnim ? freeName(tr('Animação'), new Set([...doc.conts.values()].map(cname))) : undefined)
     if (isAnim) setAnim(k, true)
     setTool('select')
-    toast(inside.length ? `Contêiner com ${inside.length} quadro${inside.length > 1 ? 's' : ''}.` : 'Contêiner vazio. Arraste quadros para dentro dele.')
+    toast(inside.length ? `Contêiner com ${inside.length} quadro${inside.length > 1 ? 's' : ''}.` : 'Contêiner vazio.')
     return
   }
   if (fw >= 2 && fh >= 2) { lastPreset = { w: fw, h: fh }; placeFrame(fw, fh, undefined, { x, y }) }
@@ -880,7 +880,7 @@ function recolorEnd(before: BufState) {
 
 // ---- alinhar e distribuir
 function alignFrames(kind: 'l' | 'ch' | 'r' | 't' | 'cv' | 'b') {
-  const list = selFrames(); if (list.length < 2) { toast('Selecione 2 ou mais quadros para alinhar (Shift + clique).'); return }
+  const list = selFrames(); if (list.length < 2) { toast('Selecione 2 ou mais quadros (Shift + clique).'); return }
   const b = boundsOf(list)
   change(list, [], [], () => { for (const f of list) {
     const x = kind === 'l' ? b.x : kind === 'r' ? b.x + b.w - f.w : kind === 'ch' ? Math.round(b.x + (b.w - f.w) / 2) : f.x
@@ -953,7 +953,7 @@ function freeSpot() { const b = doc.bounds(); return b ? { x: Math.round(b.x + b
 async function importSheet(file: File) {
   let bmp: ImageBitmap
   try { bmp = await createImageBitmap(file) } catch { toast('Não consegui abrir essa imagem.'); return }
-  const v = prompt(tr('Tamanho de cada quadro da folha, em pixels (largura x altura)'), '16x16'); if (v === null) return
+  const v = prompt(tr('Tamanho de cada quadro (largura x altura)'), '16x16'); if (v === null) return
   const m = v.toLowerCase().replace(/\s+/g, '').match(/^(\d+)[x×,](\d+)$/) ?? v.match(/^(\d+)$/)
   const cw = m ? Number(m[1]) : 0, ch = m ? Number(m[2] ?? m[1]) : 0
   if (!cw || !ch || cw > bmp.width || ch > bmp.height || cw > 2048 || ch > 2048) { toast('Tamanho inválido. Use algo como 16x16.'); return }
@@ -961,7 +961,7 @@ async function importSheet(file: File) {
   const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height
   const cx = cv.getContext('2d', { willReadFrequently: true })!; cx.drawImage(bmp, 0, 0)
   const base = file.name.replace(/\.[^.]+$/, ''), at = freeSpot(), recs: FrameRec[] = [], made: Frame[] = []
-  if (cols * rows > 400) { toast('Folha grande demais: no máximo 400 quadros.'); return }
+  if (cols * rows > 400) { toast('Folha grande demais (máximo de 400 quadros).'); return }
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const d = cx.getImageData(c * cw, r * ch, cw, ch).data
     let any = false; for (let i = 3; i < d.length; i += 4) if (d[i]) { any = true; break }
@@ -970,11 +970,11 @@ async function importSheet(file: File) {
     g.name = `${base} ${made.length + 1}`; g.palId = S.defaultPal; g.px.set(d)
     R.upload(doc, g); made.push(g); recs.push(frameRec(g))
   }
-  if (!made.length) { toast('A folha está vazia (sem pixels visíveis).'); return }
+  if (!made.length) { toast('A folha está vazia.'); return }
   doc.push(addCmd(recs))
   if (made.length > 1) { const b = boundsOf(made); const pd = contPad(made); setAnim(createContainer(b.x - pd, b.y - pd, b.w + pd * 2, b.h + pd * 2, made, [], base), true) } else selectFrame(made[0])
   fitRect(boundsOf(made), 0.7); touch()
-  toast(`${made.length} quadro${made.length > 1 ? 's' : ''} de ${cw} × ${ch} px${made.length > 1 ? '. Eles viraram uma animação, com a ordem da folha.' : '.'}`)
+  toast(`${made.length} quadro${made.length > 1 ? 's' : ''} de ${cw} × ${ch} px.`)
 }
 async function importAseprite(file: File) {
   let a
@@ -992,7 +992,7 @@ async function importAseprite(file: File) {
     if (a.tags.length) k.tags = a.tags.filter(t => t.from <= t.to && t.from < made.length).map((t, i) => ({ id: i + 1, name: t.name, ids: made.slice(t.from, t.to + 1).map(g => g.id), loop: t.dir }))
   } } else selectFrame(made[0])
   fitRect(boundsOf(made), 0.7); touch()
-  toast(`${file.name}: ${a.frames.length} frame${a.frames.length > 1 ? 's' : ''}, ${a.frames[0].layers.length} camada${a.frames[0].layers.length > 1 ? 's' : ''}${a.frames.length > 1 ? '. Os frames viraram uma animação no contêiner.' : '.'}`)
+  toast(`${file.name}: ${a.frames.length} quadro${a.frames.length > 1 ? 's' : ''}, ${a.frames[0].layers.length} camada${a.frames[0].layers.length > 1 ? 's' : ''}.`)
 }
 function sliceSheet(r: Ref, cw: number, ch: number, trim: boolean) {
   cw = Math.round(cw); ch = Math.round(ch)
@@ -1008,7 +1008,7 @@ function sliceSheet(r: Ref, cw: number, ch: number, trim: boolean) {
   if (!made.length) { toast('Nenhuma célula com pixels nessa grade.'); return }
   doc.push(addCmd(recs))
   const b = boundsOf(made); const pd = contPad(made); createContainer(b.x - pd, b.y - pd, b.w + pd * 2, b.h + pd * 2, made, [], r.name.replace(/\.[^.]+$/, '') + ' (fatiado)')
-  fitRect(b, 0.8); touch(); toast(`${made.length} quadros de ${cw} × ${ch} criados, num contêiner. Dá para tocar como animação.`)
+  fitRect(b, 0.8); touch(); toast(`${made.length} quadros de ${cw} × ${ch} criados.`)
 }
 function parsePalette(text: string): string[] {
   const out: string[] = [], hx = (n: number) => n.toString(16).padStart(2, '0')
@@ -1027,7 +1027,7 @@ function useCustomPalette(colors: string[], why: string) {
 }
 async function importPaletteFile(file: File) {
   const cols = parsePalette(await file.text())
-  if (!cols.length) { toast('Não achei cores nesse arquivo (aceito: .gpl, .hex, .pal, .txt).'); return }
+  if (!cols.length) { toast('Nenhuma cor nesse arquivo. Use .gpl, .hex, .pal ou .txt.'); return }
   useCustomPalette(cols, 'Paleta importada')
 }
 function extractPalette(r: Ref, n: number) {
@@ -1036,7 +1036,7 @@ function extractPalette(r: Ref, n: number) {
 }
 /** Paleta do desenho: as cores mais usadas do quadro selecionado. */
 function extractFramePalette(n: number) {
-  const f = targetFrame(); if (!f) { toast('Selecione um quadro para pegar a paleta.'); return }
+  const f = targetFrame(); if (!f) { toast('Selecione um quadro primeiro.'); return }
   quantizePalette(f.px, f.w, f.h, n, 'Paleta do desenho')
 }
 function quantizePalette(d: Uint8Array | Uint8ClampedArray, nw: number, nh: number, n: number, why: string) {
@@ -1182,7 +1182,7 @@ function pathClick(f: Frame, p: { x: number; y: number }) {
   if (pathT && pathT.f !== f) { pathFinish(false) }
   if (!pathT) {
     const s = newStroke(f, false); if (!s) return false
-    stroke = s; pathT = { kind: S.tool as 'poly' | 'curve', f, pts: [p], cur: p }; pathPreview(); { const touch = matchMedia('(pointer: coarse)').matches; toast(S.tool === 'poly' ? (touch ? 'Toque para marcar os pontos. Toque no primeiro ponto para fechar ou no último para terminar. Desfazer cancela.' : 'Clique para marcar os pontos. Clique no primeiro ponto para fechar, no último (ou Enter) para terminar, Esc cancela.') : (touch ? 'Toque no ponto final e depois onde a curva deve entortar.' : 'Clique no ponto final e depois onde a curva deve entortar.')) } return true
+    stroke = s; pathT = { kind: S.tool as 'poly' | 'curve', f, pts: [p], cur: p }; pathPreview(); { const touch = matchMedia('(pointer: coarse)').matches; toast(S.tool === 'poly' ? (touch ? 'Toque nos pontos. O primeiro fecha, o último termina.' : 'Clique nos pontos. No primeiro fecha, Enter termina, Esc cancela.') : (touch ? 'Toque no fim e depois onde a curva entorta.' : 'Clique no fim e depois onde a curva entorta.')) } return true
   }
   const t = pathT, first = t.pts[0], last = t.pts[t.pts.length - 1]
   if (t.kind === 'poly') {
@@ -1239,7 +1239,7 @@ function pxPaste() {
   pxPut(s.buf, f, pxClip.data, pxClip.w, pxClip.h, nx, ny)
   s.minx = Math.max(0, nx); s.miny = Math.max(0, ny); s.maxx = Math.min(f.w - 1, nx + pxClip.w - 1); s.maxy = Math.min(f.h - 1, ny + pxClip.h - 1)
   stroke = s; commitStroke(); edited(s); psel = { f, x: nx, y: ny, w: Math.min(pxClip.w, f.w - nx), h: Math.min(pxClip.h, f.h - ny) }; selectFrame(f)
-  toast('Pixels colados. Arraste a seleção para posicionar.')
+  toast('Pixels colados.')
 }
 
 // ---- transformar a seleção de pixels: esticar pelas alças, girar, espelhar, mover com as setas
@@ -1285,7 +1285,7 @@ function pxReplace(p: PSel, data: Uint8Array, nx: number, ny: number, nw: number
 function useAsBrush() {
   const p = pxLive(); if (!p) return
   S.brushImg = { w: p.w, h: p.h, data: pxRegion(doc.activeBuf(p.f), p.f, p) }
-  psel = null; setTool('pencil'); ui.ctxSync(); toast('Pincel feito da seleção. Para voltar ao pincel quadrado, use o botão no painel.')
+  psel = null; setTool('pencil'); ui.ctxSync(); toast('A seleção virou pincel. Para voltar, use Mais na barra de cima.')
 }
 function pxFlip(axis: 'h' | 'v') {
   const p = pxLive(); if (!p) return
@@ -1297,7 +1297,7 @@ function pxRotate(dir: 1 | -1 | 2) {
   const src = pxRegion(doc.activeBuf(p.f), p.f, p), w = p.w, h = p.h
   if (dir === 2) { pxReplace(p, pxResample(src, w, h, w, h, true, true), p.x, p.y, w, h); return }
   const nw = h, nh = w
-  if (nw > p.f.w || nh > p.f.h) { toast('O quadro é pequeno demais para girar essa seleção.'); return }
+  if (nw > p.f.w || nh > p.f.h) { toast('Não cabe girada neste quadro.'); return }
   const out = new Uint8Array(nw * nh * 4)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = dir === 1 ? h - 1 - j : j, y = dir === 1 ? i : w - 1 - i   // dir 1: horário, -1: anti-horário
@@ -1392,7 +1392,7 @@ function pxInvert() {
   const f = p.f, marked = new Uint8Array(f.w * f.h)
   for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (!inPsel(p, x, y)) marked[y * f.w + x] = 1
   setMaskSel(f, marked, false)
-  if (!psel) toast('Não sobrou nada para selecionar.')
+  if (!psel) toast('Nada selecionado.')
 }
 /** Esticar: puxa uma alça; Shift mantém a proporção; passar da borda oposta espelha. */
 function pxScaleMove(wx: number, wy: number, keep: boolean) {
@@ -1452,7 +1452,7 @@ function setAnimOrder(k: Cont, ids: number[] | undefined) {
     const full = animFrames(k).map(f => f.id)
     if (ids.length < full.length) { const set = new Set(ids); let j = 0; ids = full.map(id => (set.has(id) ? ids![j++] : id)) }
   }
-  change([], [], [k], () => { k.order = ids }); toast(ids ? 'Ordem dos frames atualizada.' : 'Voltou a ordem pela posição na tela.') }
+  change([], [], [k], () => { k.order = ids }); toast(ids ? 'Ordem atualizada.' : 'Ordem pela posição na tela.') }
 /** Margem do contêiner e espaço entre quadros proporcionais ao tamanho dos quadros. */
 const contPad = (items: { w: number; h: number }[]) => Math.max(3, Math.min(8, Math.round(Math.max(...items.map(i => Math.max(i.w, i.h))) * 0.2)))
 const gapFor = (size: number) => Math.max(3, Math.min(8, Math.round(size * 0.25)))
@@ -1472,16 +1472,16 @@ function loopOrder(list: Frame[], mode?: 'pingpong' | 'reverse'): Frame[] {
 }
 function exportGif(c: Cont, fps: number, scaleVal: string, withBg: boolean) {
   const list = loopOrder(playFrames(c), effLoop(c))
-  if (list.length < 2) { toast('A animação precisa de ao menos 2 quadros dentro do contêiner.'); return }
-  if (!animSame(list)) { toast('Todos os quadros do contêiner precisam ter o mesmo tamanho para virar GIF.'); return }
+  if (list.length < 2) { toast('A animação precisa de 2 quadros ou mais.'); return }
+  if (!animSame(list)) { toast('Para o GIF, os quadros precisam ter o mesmo tamanho.'); return }
   const k = exportScale(list[0], scaleVal)
   const bytes = encodeGif(list.map(f => ({ w: f.w, h: f.h, px: composedPx(f, withBg) })), k, delaysOf(list, fps))
   download(new Blob([bytes as BlobPart], { type: 'image/gif' }), `${cname(c).replace(/[^\p{L}\p{N}\- ]+/gu, '').trim().replace(/\s+/g, '-') || 'animacao'}-${list[0].w * k}x${list[0].h * k}.gif`)
-  toast(`GIF com ${list.length} frames a ${fps} fps (${list[0].w * k} × ${list[0].h * k} px).`)
+  toast(`GIF de ${list.length} quadros, ${fps} fps, ${list[0].w * k} × ${list[0].h * k} px.`)
 }
 function exportGodot(c: Cont | null) {
   const list = c ? animFrames(c) : selFrames().sort((a, b) => rowOf(a) - rowOf(b) || a.x - b.x || a.y - b.y)
-  if (!list.length) { toast('Selecione um quadro, ou um contêiner de animação, para exportar.'); return }
+  if (!list.length) { toast('Selecione um quadro ou uma animação.'); return }
   const fps = c?.fps ?? 8, label = c ? cname(c) : fname(list[0])
   const base = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'animacao'
   const names = list.map((_, i) => String(i + 1)), sh = buildSheet(list, names, base + '.png', false)
@@ -1494,11 +1494,11 @@ function exportGodot(c: Cont | null) {
       }).filter(a => a.idx.length)])
     : buildGodotTres(base + '.png', regions, delaysOf(list, fps), fps)
   sh.canvas.toBlob(b => { download(b!, base + '.png'); setTimeout(() => download(new Blob([tres], { type: 'text/plain' }), base + '.tres'), 300) }, 'image/png')
-  toast(`Godot: baixando ${base}.png e ${base}.tres. Coloque os dois na pasta do projeto (res://) e use o .tres em um AnimatedSprite2D.`)
+  toast(`${base}.png e ${base}.tres baixados. Use o .tres num AnimatedSprite2D.`)
 }
 async function exportAseAnim(c: Cont, fps: number) {
   const list = animFrames(c)   // todos os frames, na ordem do contêiner; as tags viram tags do Aseprite
-  if (list.length < 2 || !animSame(list)) { toast('Precisa de 2 ou mais quadros do mesmo tamanho dentro do contêiner.'); return }
+  if (list.length < 2 || !animSame(list)) { toast('Precisa de 2 quadros ou mais, do mesmo tamanho.'); return }
   const tags: AseTag[] = []   // uma tag do Aseprite por trecho seguido de frames da tag
   for (const t of c.tags ?? []) {
     let from = -1, n = 0
@@ -1509,11 +1509,11 @@ async function exportAseAnim(c: Cont, fps: number) {
     }
   }
   download(await buildAseprite(list, true, delaysOf(list, fps), tags), `${cname(c).replace(/[^\p{L}\p{N}\- ]+/gu, '').trim().replace(/\s+/g, '-') || 'animacao'}-${list[0].w}x${list[0].h}.aseprite`)
-  toast(`.aseprite com ${list.length} frames de animação${tags.length ? ` e ${tags.length} tag${tags.length > 1 ? 's' : ''}` : ''}.`)
+  toast(`.aseprite com ${list.length} quadros${tags.length ? ` e ${tags.length} tag${tags.length > 1 ? 's' : ''}` : ''}.`)
 }
 function animAddFrame(c: Cont) {
   const list = animFrames(c), src = list[list.length - 1]
-  if (!src) { toast('Coloque ao menos um quadro dentro do contêiner.'); return }
+  if (!src) { toast('O contêiner está vazio.'); return }
   const animName = nextFrameName()
   const g = doc.addFrame(src.x + src.w + gapFor(src.w), src.y, src.w, src.h)
   if (c.order) c.order = [...c.order, g.id]
@@ -1521,7 +1521,7 @@ function animAddFrame(c: Cont) {
   Object.assign(g, { name: animName, bg: src.bg, palId: src.palId, trace: src.trace, activeLayer: src.activeLayer, parent: c.id })
   if (src.layers) g.layers = src.layers.map(l => ({ ...l, px: l.px.slice() }))
   g.px.set(src.px); R.upload(doc, g); doc.push(addCmd([frameRec(g)])); fitContainer(c); selectFrame(g); touch()
-  toast(`Frame ${list.length + 1} criado como cópia do anterior. Edite o novo quadro.`)
+  toast(`Quadro ${list.length + 1} criado.`)
 }
 
 // ---------------------------------------------------------------- menu de botão direito
@@ -1550,9 +1550,9 @@ function menuItems(wx: number, wy: number): MenuItem[] {
     add('Excluir', deleteSelection, 'Delete')
   } else if (k) {
     add('Renomear', () => ui.renameSelected(), 'F2'); add('Ajustar ao conteúdo', () => fitContainer(k))
-    add(k.anim ? 'Esconder o player de animação' : 'Mostrar o player de animação', () => setAnim(k, !k.anim)); add('Adicionar frame de animação', () => animAddFrame(k)); add('Exportar GIF', () => exportGif(k, k.fps ?? 8, 'auto', false)); add('Exportar para Godot', () => exportGodot(k)); sep()
+    add(k.anim ? 'Esconder o player de animação' : 'Mostrar o player de animação', () => setAnim(k, !k.anim)); add('Adicionar quadro à animação', () => animAddFrame(k)); add('Exportar GIF', () => exportGif(k, k.fps ?? 8, 'auto', false)); add('Exportar para Godot', () => exportGodot(k)); sep()
     add('Trazer para frente', () => reorder(true), 'Ctrl+]'); add('Enviar para trás', () => reorder(false), 'Ctrl+['); sep()
-    add('Organizar frames e tags…', () => timeline.open(k)); add('Desagrupar', () => ungroup(k), 'Ctrl+Shift+G'); add('Excluir contêiner', deleteSelection, 'Delete')
+    add('Ordem e tags…', () => timeline.open(k)); add('Desagrupar', () => ungroup(k), 'Ctrl+Shift+G'); add('Excluir contêiner', deleteSelection, 'Delete')
   } else if (r) {
     add(r.locked ? 'Desbloquear' : 'Bloquear', toggleLock, 'Ctrl+Shift+L'); add(r.hidden ? 'Mostrar' : 'Ocultar', toggleHidden, 'Ctrl+Shift+H')
     add(r.above ? 'Mostrar atrás dos quadros' : 'Mostrar na frente dos quadros', () => change([], [r], [], () => { r.above = !r.above })); sep()
@@ -2252,5 +2252,5 @@ requestAnimationFrame(tick)
   // medir desempenho é ferramenta de desenvolvimento: só aparece com ?perf na URL
   if (!q.has('perf') && !n) $('perf').hidden = true
   if (n > 0) { spawn(n); setTimeout(async () => { await runBench(Number(q.get('s')) || 10); document.title = 'bench-pronto' }, 1500) }
-  else toast(matchMedia('(pointer:coarse)').matches ? 'Dica: 2 dedos movem a tela e dão zoom · toque rápido com 2 dedos desfaz.' : 'Dica: B lápis · E borracha · G balde · F quadro · S contêiner · Shift + clique seleciona vários · Espaço move a tela.')
+  else toast(matchMedia('(pointer:coarse)').matches ? '2 dedos movem e dão zoom · toque com 2 dedos desfaz' : 'B lápis · E borracha · G balde · F quadro · Espaço move a tela · ? atalhos')
 }

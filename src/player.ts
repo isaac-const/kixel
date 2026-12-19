@@ -37,19 +37,19 @@ export function initPlayers(c: PlayerCtx) {
 
   function make(k: Cont): P {
     const el = document.createElement('div'); el.className = 'aplayer'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Player de animação')
-    el.innerHTML = `<div class="ahead"><b></b><small></small><button class="more" aria-pressed="false" title="Mostrar ou esconder miniaturas, velocidade e duração" aria-label="Mais controles">${icon('chevd')}</button><button class="mode" aria-pressed="false" title="Tamanho da janela: ligado, o sprite acompanha o zoom do canvas (tamanho real). Desligado, a janela tem tamanho fixo na tela." aria-label="Acompanhar o zoom">${icon('pin')}</button></div>
+    el.innerHTML = `<div class="ahead"><b></b><small></small><button class="more" aria-pressed="false" title="Mais controles" aria-label="Mais controles">${icon('chevd')}</button><button class="mode" aria-pressed="false" title="Acompanhar o zoom da tela" aria-label="Acompanhar o zoom">${icon('pin')}</button></div>
       <div class="atags" aria-label="Ações (tags) da animação"></div>
-      <div class="aview"><canvas width="16" height="16"></canvas><div class="none">Jogue quadros de mesmo tamanho dentro do contêiner</div></div>
-      <div class="afilm" aria-label="Ordem dos frames: arraste para mudar"></div>
+      <div class="aview"><canvas width="16" height="16"></canvas><div class="none">Coloque quadros do mesmo tamanho aqui dentro</div></div>
+      <div class="afilm" aria-label="Arraste para mudar a ordem"></div>
       <div class="actl">
-        <button class="prev" title="Frame anterior" aria-label="Frame anterior">${icon('skipb')}</button>
+        <button class="prev" title="Quadro anterior" aria-label="Quadro anterior">${icon('skipb')}</button>
         <button class="play" title="Tocar ou pausar" aria-label="Tocar ou pausar"></button>
-        <button class="next" title="Próximo frame" aria-label="Próximo frame">${icon('skipf')}</button>
+        <button class="next" title="Próximo quadro" aria-label="Próximo quadro">${icon('skipf')}</button>
         <button class="loopm" title="" aria-label="Modo de reprodução"></button>
         <label class="fp" title="Quadros por segundo"><input type="number" min="1" max="120" aria-label="Quadros por segundo" /><i>fps</i></label>
       </div>
-      <div class="aspd"><span>Velocidade</span><span class="spd"><button class="slow" title="Mais devagar (Shift: ajuste fino)" aria-label="Mais devagar">−</button><label class="sv" title="Velocidade da prévia, de 0,1× a 10×: digite ou role o mouse aqui"><input type="number" min="0.1" max="10" step="0.05" aria-label="Velocidade" /><i>×</i></label><button class="fast" title="Mais rápido (Shift: ajuste fino)" aria-label="Mais rápido">+</button></span></div>
-      <div class="aspd adur"><span class="dl">Duração do frame</span><label class="dv" title="Quanto tempo este frame fica na tela. Vazio usa o FPS."><input type="number" min="10" step="5" aria-label="Duração do frame em milissegundos" /><i>ms</i></label></div>`
+      <div class="aspd"><span>Velocidade</span><span class="spd"><button class="slow" title="Mais devagar" aria-label="Mais devagar">−</button><label class="sv" title="Velocidade da prévia"><input type="number" min="0.1" max="10" step="0.05" aria-label="Velocidade" /><i>×</i></label><button class="fast" title="Mais rápido" aria-label="Mais rápido">+</button></span></div>
+      <div class="aspd adur"><span class="dl">Duração</span><label class="dv" title="Em branco, usa o FPS da animação."><input type="number" min="10" step="5" aria-label="Duração em milissegundos" /><i>ms</i></label></div>`
     layer.append(el)
     const q = (s: string) => el.querySelector(s) as HTMLElement
     q('.ahead b').translate = false
@@ -160,7 +160,7 @@ export function initPlayers(c: PlayerCtx) {
           const chip = (label: string, id: number | undefined, on: boolean) => { const b = document.createElement('button'); b.className = 'tg' + (on ? ' on' : ''); b.textContent = label; b.translate = id === undefined; b.onclick = () => { c.setTag(k, id); p.idx = 0; p.key = ''; p.fkey = '' }; row.append(b) }
           chip('Todos', undefined, !tg.some(t => t.id === k.tag))
           for (const t of tg) chip(t.name, t.id, t.id === k.tag)
-          const org = document.createElement('button'); org.className = 'tg org'; org.innerHTML = icon('listord'); org.title = tg.length ? 'Organizar frames e tags' : 'Criar tags (ações) e organizar a ordem dos frames'; org.setAttribute('aria-label', 'Organizar frames e tags'); org.onclick = () => c.openTimeline(k); row.append(org)
+          const org = document.createElement('button'); org.className = 'tg org'; org.innerHTML = icon('listord'); org.title = tg.length ? 'Ordem e tags' : 'Ordem e tags'; org.setAttribute('aria-label', 'Ordem e tags'); org.onclick = () => c.openTimeline(k); row.append(org)
         }
       }
       const fkey = list.map(x => x.id).join()
@@ -174,7 +174,7 @@ export function initPlayers(c: PlayerCtx) {
       p.title.textContent = c.cname(k); p.count.textContent = n ? `${p.idx + 1} / ${n}` : '0 / 0'
       p.play.innerHTML = icon(k.paused ? 'play' : 'pause'); p.mode.setAttribute('aria-pressed', String(world))
       if (document.activeElement !== p.spd) p.spd.value = String(+speed.toFixed(2))
-      p.durLbl.textContent = n ? `Duração do frame ${p.idx + 1}` : 'Duração do frame'; p.durIn.placeholder = String(Math.round(1000 / fps))
+      p.durLbl.textContent = n ? `Duração ${p.idx + 1}` : 'Duração'; p.durIn.placeholder = String(Math.round(1000 / fps))
       if (document.activeElement !== p.durIn) p.durIn.value = f?.dur ? String(f.dur) : ''
       p.film.querySelectorAll('.th').forEach((t, i) => t.classList.toggle('on', i === p.idx))
       if (document.activeElement !== p.fps) p.fps.value = String(fps)

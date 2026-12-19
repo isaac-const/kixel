@@ -19,10 +19,10 @@ export const tagColor = (c: Cont, id: number) => TAG_COLORS[Math.max(0, (c.tags 
 
 export function initTimeline(c: TLCtx) {
   const el = document.createElement('div'); el.id = 'tl'; el.hidden = true
-  el.innerHTML = `<div class="tlcard" role="dialog" aria-label="Organizar frames e tags">
+  el.innerHTML = `<div class="tlcard" role="dialog" aria-label="Ordem e tags">
     <header><h3></h3><span class="sp"></span><button class="tlundo" data-i="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button><button class="tlredo" data-i="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"></button><button class="tlclose" data-i="close" title="Fechar (Esc)" aria-label="Fechar"></button></header>
     <div class="tlbody">
-      <aside class="tltags"><h5>Ações (tags)</h5><div class="tllist"></div><button class="tlnew" data-i="plus" title="Cria uma tag com os frames selecionados">Nova tag</button><p class="hint">Uma tag é um grupo de frames que toca como uma ação. Escolha a tag para o player e as exportações usarem só ela.</p></aside>
+      <aside class="tltags"><h5>Ações (tags)</h5><div class="tllist"></div><button class="tlnew" data-i="plus" title="Nova tag com os selecionados">Nova tag</button><p class="hint">Uma tag separa uma ação, como andar ou pular. A tag escolhida vale para a prévia e para as exportações.</p></aside>
       <main>
         <div class="tlbar">
           <button class="tlfirst" data-i="arrll" title="Levar a seleção para o início" aria-label="Levar a seleção para o início"></button>
@@ -30,16 +30,16 @@ export function initTimeline(c: TLCtx) {
           <button class="tlright" data-i="arrr" title="Mover a seleção uma posição para frente (])" aria-label="Mover para frente"></button>
           <button class="tllast" data-i="arrrr" title="Levar a seleção para o fim" aria-label="Levar a seleção para o fim"></button>
           <span class="sep"></span>
-          <button class="tlrev" title="Inverte a ordem de todos os frames mostrados">Inverter ordem</button>
-          <button class="tlpos" title="Volta a usar a posição dos quadros na tela">Ordem pela tela</button>
+          <button class="tlrev" title="Inverter a ordem">Inverter ordem</button>
+          <button class="tlpos" title="Ordenar pela posição na tela">Ordem pela tela</button>
           <span class="sp"></span>
-          <label class="tldur" title="Quanto tempo cada frame selecionado fica na tela. Vazio usa o FPS."><input type="number" min="10" step="5" placeholder="ms" aria-label="Duração dos selecionados em milissegundos" /><button class="tldurgo">Definir duração</button></label>
+          <label class="tldur" title="Duração dos selecionados. Em branco, usa o FPS."><input type="number" min="10" step="5" placeholder="ms" aria-label="Duração dos selecionados em milissegundos" /><button class="tldurgo">Definir duração</button></label>
           <select class="tladd" aria-label="Adicionar a seleção a uma tag"></select>
-          <button class="tlrm" title="Tira os frames selecionados da tag atual">Tirar da tag</button>
+          <button class="tlrm" title="Tirar os selecionados da tag">Tirar da tag</button>
           <label class="tlloop" title="Como esta tag (ou a animação inteira) toca"><select class="tlloops" aria-label="Modo de reprodução"><option value="">Em sequência</option><option value="pingpong">Vai e volta</option><option value="reverse">Ao contrário</option></select></label>
         </div>
         <div class="tlinfo"></div>
-        <div class="tlgrid" tabindex="0" aria-label="Frames da animação"></div>
+        <div class="tlgrid" tabindex="0" aria-label="Quadros da animação"></div>
       </main>
     </div></div>`
   document.body.append(el)
@@ -60,7 +60,7 @@ export function initTimeline(c: TLCtx) {
   function render() {
     const kk = live(); if (!kk) { close(); return }
     const { all, tag, view } = viewOf(kk)
-    q('h3').textContent = `${tr('Organizar frames')} · ${c.cname(kk)}`; q('h3').translate = false
+    q('h3').textContent = `${tr('Ordem e tags')} · ${c.cname(kk)}`; q('h3').translate = false
     for (const id of [...sel]) if (!view.some(f => f.id === id)) sel.delete(id)
     // tags
     const list = q('.tllist'); list.replaceChildren()
@@ -85,7 +85,7 @@ export function initTimeline(c: TLCtx) {
       }
       list.append(row)
     }
-    item(undefined, 'Todos os frames', all.length, '#8d93a5')
+    item(undefined, 'Todos os quadros', all.length, '#8d93a5')
     ;(kk.tags ?? []).forEach(t => item(t.id, t.name, all.filter(f => t.ids.includes(f.id)).length, tagColor(kk, t.id)))
     // seleção para adicionar a uma tag
     const add = q<HTMLSelectElement>('.tladd'); add.replaceChildren(new Option(tr('Adicionar à tag…'), '')); (add.firstChild as HTMLOptionElement).translate = false
@@ -98,7 +98,7 @@ export function initTimeline(c: TLCtx) {
     const none = !sel.size
     for (const s of ['.tlfirst', '.tlleft', '.tlright', '.tllast']) q(s).toggleAttribute('disabled', none)
     q('.tlundo').toggleAttribute('disabled', false)
-    q('.tlinfo').textContent = tag ? `${tr('Mostrando só a tag')} “${tag.name}”: ${view.length} / ${all.length}` : `${all.length} ${tr(all.length === 1 ? 'frame' : 'frames')}`
+    q('.tlinfo').textContent = tag ? `${tr('Mostrando só a tag')} “${tag.name}”: ${view.length} / ${all.length}` : `${all.length} ${tr(all.length === 1 ? 'quadro' : 'quadros')}`
     q('.tlinfo').translate = false
     // grade
     const grid = q('.tlgrid'); grid.replaceChildren()
@@ -140,7 +140,7 @@ export function initTimeline(c: TLCtx) {
       }
       grid.append(card)
     })
-    if (!view.length) { const p = document.createElement('p'); p.className = 'tlempty'; p.textContent = tag ? 'Esta tag está vazia. Volte para "Todos os frames", selecione frames e use "Adicionar à tag…".' : 'Este contêiner ainda não tem frames.'; grid.append(p) }
+    if (!view.length) { const p = document.createElement('p'); p.className = 'tlempty'; p.textContent = tag ? 'Tag vazia. Em "Todos os quadros", selecione quadros e use "Adicionar à tag…".' : 'Ainda não há quadros aqui.'; grid.append(p) }
     grid.ondragover = e => { if (drag.length) e.preventDefault() }
     grid.ondrop = e => { if (e.target !== grid || !drag.length) return; e.preventDefault(); const moved = drag; drag = []; c.reorder(kk, [...view.map(x => x.id).filter(id => !moved.includes(id)), ...moved]); render() }
   }
@@ -166,12 +166,12 @@ export function initTimeline(c: TLCtx) {
   q('.tlnew').onclick = () => { const kk = live(); if (!kk) return; const t = c.tagAdd(kk, [...sel]); renameId = t.id; sel.clear(); render() }
   q<HTMLSelectElement>('.tladd').onchange = e => {
     const kk = live(), v = Number((e.target as HTMLSelectElement).value); if (!kk || !v || !sel.size) return
-    const chosen = idsInView().filter(id => sel.has(id)); c.tagEdit(kk, v, t => ({ ...t, ids: [...new Set([...t.ids, ...chosen])] })); c.toast(`${chosen.length} ${chosen.length === 1 ? 'frame adicionado à tag' : 'frames adicionados à tag'}`); render()
+    const chosen = idsInView().filter(id => sel.has(id)); c.tagEdit(kk, v, t => ({ ...t, ids: [...new Set([...t.ids, ...chosen])] })); c.toast(`${chosen.length} ${chosen.length === 1 ? 'quadro adicionado à tag' : 'quadros adicionados à tag'}`); render()
   }
   q('.tlrm').onclick = () => { const kk = live(), t = kk && c.tagOf(kk); if (!kk || !t) return; c.tagEdit(kk, t.id, x => ({ ...x, ids: x.ids.filter(id => !sel.has(id)) })); sel.clear(); render() }
   q<HTMLSelectElement>('.tlloops').onchange = e => { const kk = live(); if (kk) { c.setLoop(kk, ((e.target as HTMLSelectElement).value || undefined) as Cont['loop']); render() } }
   q('.tldurgo').onclick = () => {
-    const kk = live(); if (!kk || !sel.size) { c.toast('Selecione frames primeiro.'); return }
+    const kk = live(); if (!kk || !sel.size) { c.toast('Selecione quadros primeiro.'); return }
     const v = Math.round(Number(q<HTMLInputElement>('.tldur input').value)), ms = v >= 10 ? v : undefined
     c.setDur(idsInView().filter(id => sel.has(id)), ms); render()
   }

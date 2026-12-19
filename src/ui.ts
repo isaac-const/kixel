@@ -16,10 +16,10 @@ export type UI = {
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const TOOLS: [string, string, string, string][] = [
-  ['select', 'Selecionar', 'V', 'Selecionar e mover'], ['hand', 'Mão', 'H', 'Mão: mover a tela (ou segure Espaço)'], ['-', '', '', ''],
-  ['pencil', 'Lápis', 'B', 'Lápis'], ['eraser', 'Borracha', 'E', 'Borracha'], ['shade', 'Sombra', 'D', 'Sombra: clareia ou escurece o que já está pintado (Alt inverte)'], ['fill', 'Balde', 'G', 'Balde de tinta'], ['gradient', 'Degradê', 'R', 'Degradê pontilhado: arraste do começo ao fim'], ['picker', 'Conta-gotas', 'I', 'Conta-gotas'], ['-', '', '', ''],
-  ['line', 'Linha', 'L', 'Linha (Shift trava o ângulo)'], ['rect', 'Retângulo', 'U', 'Retângulo (Shift faz quadrado)'], ['ellipse', 'Elipse', 'O', 'Elipse (Shift faz círculo)'], ['poly', 'Polígono', 'P', 'Polígono: clique nos pontos e feche clicando no primeiro (Enter termina, Esc cancela)'], ['curve', 'Curva', 'C', 'Curva: clique no começo, no fim e onde ela deve entortar'], ['marquee', 'Seleção', 'M', 'Seleção de pixels: arraste para selecionar e mover'], ['-', '', '', ''],
-  ['frame', 'Quadro', 'F', 'Quadro: escolha um tamanho ou arraste na tela'], ['container', 'Contêiner', 'S', 'Contêiner: agrupa quadros'], ['anim', 'Animação', 'A', 'Animação: arraste sobre os quadros para criar um player que toca em loop'], ['note', 'Nota', 'T', 'Nota: clique na tela para escrever um comentário']
+  ['select', 'Selecionar', 'V', 'Selecionar e mover'], ['hand', 'Mão', 'H', 'Mão (ou segure Espaço)'], ['-', '', '', ''],
+  ['pencil', 'Lápis', 'B', 'Lápis'], ['eraser', 'Borracha', 'E', 'Borracha'], ['shade', 'Sombra', 'D', 'Sombra: clareia, Alt escurece'], ['fill', 'Balde', 'G', 'Balde'], ['gradient', 'Degradê', 'R', 'Degradê'], ['picker', 'Conta-gotas', 'I', 'Conta-gotas'], ['-', '', '', ''],
+  ['line', 'Linha', 'L', 'Linha: Shift trava o ângulo'], ['rect', 'Retângulo', 'U', 'Retângulo: Shift faz quadrado'], ['ellipse', 'Elipse', 'O', 'Elipse: Shift faz círculo'], ['poly', 'Polígono', 'P', 'Polígono'], ['curve', 'Curva', 'C', 'Curva'], ['marquee', 'Seleção', 'M', 'Seleção de pixels'], ['-', '', '', ''],
+  ['frame', 'Quadro', 'F', 'Quadro'], ['container', 'Contêiner', 'S', 'Contêiner'], ['anim', 'Animação', 'A', 'Animação: arraste sobre os quadros'], ['note', 'Nota', 'T', 'Nota']
 ]
 const DRAW = ['pencil', 'eraser', 'shade', 'fill', 'picker', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient']
 const HELP: [string, [string, string][]][] = [
@@ -47,7 +47,7 @@ export function initUI(c: any): UI {
   const tb = $('tools')
   // ferramentas parecidas reunidas num botão só: mostra a última usada e uma seta abre a lista (como no Figma)
   const EXTRA: Record<string, [string, string, string, string]> = {
-    lasso: ['lasso', 'Laço', 'Q', 'Laço: arraste para contornar à mão'], wand: ['wandsp', 'Varinha mágica', 'W', 'Varinha mágica: clique numa cor para selecionar os parecidos']
+    lasso: ['lasso', 'Laço', 'Q', 'Laço'], wand: ['wandsp', 'Varinha mágica', 'W', 'Varinha mágica']
   }
   const GROUPS: { key: string; label: string; members: string[] }[] = [
     { key: 'shapes', label: 'Formas', members: ['rect', 'line', 'ellipse', 'poly', 'curve'] },
@@ -90,7 +90,7 @@ export function initUI(c: any): UI {
       if (gbtn[grp.key]) continue
       const el = document.createElement('div'); el.className = 'tgroup'
       const main = document.createElement('button'); gbtn[grp.key] = main; main.onclick = () => activate(last[grp.key]); paintGroup(grp)
-      const car = document.createElement('button'); car.className = 'tcaret'; car.innerHTML = icon('chev'); car.title = grp.label + ': mais ferramentas'; car.setAttribute('aria-label', grp.label + ': mais ferramentas'); car.setAttribute('aria-haspopup', 'menu'); car.onclick = () => gShow(grp, car)
+      const car = document.createElement('button'); car.className = 'tcaret'; car.innerHTML = icon('chev'); const more = ({ shapes: 'Outras formas', sel: 'Outras seleções', paint: 'Outros preenchimentos', frames: 'Contêiner e animação' } as Record<string, string>)[grp.key] ?? grp.label; car.title = more; car.setAttribute('aria-label', more); car.setAttribute('aria-haspopup', 'menu'); car.onclick = () => gShow(grp, car)
       el.append(main, car); tb.appendChild(el); continue
     }
     if (id === '-') { const sp = document.createElement('span'); sp.className = 'tsep'; tb.appendChild(sp); continue } const b = document.createElement('button'); b.dataset.tool = id; b.innerHTML = icon(id) + `<kbd translate="no">${key}</kbd>`; b.title = `${title} (${key})`; b.setAttribute('aria-label', title); b.onclick = () => core.setTool(id); tb.appendChild(b) }
@@ -121,7 +121,7 @@ export function initUI(c: any): UI {
     palKey = key
     palsel.replaceChildren(); for (const p of PALETTES) { const o = new Option(`${p.name} · ${p.colors.length}`, p.id); o.translate = false; palsel.add(o) }; palsel.add(new Option(`Minha paleta · ${S.mine.length}`, 'mine')); palsel.value = id
     const info = PALETTES.find(p => p.id === id)
-    $('palnote').textContent = (id === 'mine' ? 'Use + para guardar a cor atual. Shift + clique numa cor a remove. ' : info ? info.note + '. ' : '') + 'A paleta vale só para o quadro selecionado. Quadros novos herdam a do último quadro usado.'
+    $('palnote').textContent = (id === 'mine' ? '+ guarda a cor atual. Shift + clique tira uma cor. ' : info ? info.note + '. ' : '') + 'Cada quadro tem sua paleta.'
     palsel.title = $('palnote').textContent || ''
     for (const pal of pals) {
       pal.replaceChildren()
@@ -186,7 +186,7 @@ export function initUI(c: any): UI {
     for (const b of document.querySelectorAll<HTMLElement>('#selmode [data-selmode]')) b.classList.toggle('on', b.dataset.selmode === S.selMode)
     for (const r of document.querySelectorAll<HTMLInputElement>('input.tol')) r.value = String(S.tol)
     for (const v of document.querySelectorAll<HTMLElement>('.tolv')) v.textContent = S.tol + '%'
-    $('selmode').title = S.selMode === 'wand' ? 'Clique numa cor para selecionar os pixels parecidos que se tocam. Shift soma, Alt pega todos do quadro.' : S.selMode === 'lasso' ? 'Arraste para contornar à mão. Shift soma à seleção.' : 'Arraste para selecionar um retângulo.'
+    $('selmode').title = S.selMode === 'wand' ? 'Clique numa cor. Shift soma, Alt pega a cor no quadro todo.' : S.selMode === 'lasso' ? 'Contorne à mão. Shift soma.' : 'Arraste para selecionar.'
     groupsSync(S.tool); ctxVis(); { const gm = $<HTMLSelectElement>('gradmode'), gk = $<HTMLSelectElement>('gradkind'); gm.value = S.gradMode; gk.value = S.gradKind; if (document.activeElement !== $('gradc')) val('gradc').value = hexOf(S.color2) }
     for (const b of document.querySelectorAll<HTMLElement>('#shademode [data-shade]')) b.classList.toggle('on', b.dataset.shade === S.shade)
     show('brushimgrow', !!S.brushImg); show('onionopts', !!S.opt.onion); { const on = $<HTMLSelectElement>('onionn'); if (on) on.value = String(S.onionN) }
@@ -229,7 +229,7 @@ export function initUI(c: any): UI {
   $('adjout').onclick = () => core.outlineAuto()
   $('palramp').onclick = () => {
     let n = 0; for (const h of core.colorRamp(S.color)) if (!S.mine.includes(h)) { S.mine.push(h); n++ }
-    store.set('kixel-mine', JSON.stringify(S.mine)); const f = curFrame(); if (f) core.change([f], [], [], () => { f.palId = 'mine' }); S.defaultPal = 'mine'; palKey = ''; renderPalette(); toast(n ? 'Rampa de tons guardada em Minha paleta' : 'Esses tons já estão em Minha paleta')
+    store.set('kixel-mine', JSON.stringify(S.mine)); const f = curFrame(); if (f) core.change([f], [], [], () => { f.palId = 'mine' }); S.defaultPal = 'mine'; palKey = ''; renderPalette(); toast(n ? 'Tons guardados em Minha paleta' : 'Esses tons já estão na paleta')
   }
   for (const b of document.querySelectorAll<HTMLElement>('#selmode [data-selmode]')) b.onclick = () => { S.selMode = b.dataset.selmode; ctxSync(); core.invalidate() }
   for (const r of document.querySelectorAll<HTMLInputElement>('input.tol')) r.oninput = () => { S.tol = Number(r.value); ctxSync() }
@@ -371,7 +371,7 @@ export function initUI(c: any): UI {
   function toggleHelp() {
     if (helpEl) { helpEl.remove(); helpEl = null; return }
     const w = document.createElement('div'); w.id = 'helpwin'
-    w.innerHTML = `<div class="card" role="dialog" aria-label="Atalhos de teclado"><h3>Atalhos de teclado</h3><p class="s">Aperte ? ou Esc para fechar. Em celular, use os botões e os gestos: 2 dedos movem e dão zoom, toque rápido com 2 dedos desfaz.</p><div class="cols">${HELP.map(([t, rows]) => `<div><h5>${t}</h5>${rows.map(([a, k]) => `<div class="k"><span>${a}</span><kbd translate="no">${k}</kbd></div>`).join('')}</div>`).join('')}</div></div>`
+    w.innerHTML = `<div class="card" role="dialog" aria-label="Atalhos de teclado"><h3>Atalhos de teclado</h3><p class="s">? ou Esc fecha. No celular: 2 dedos movem e dão zoom, toque com 2 dedos desfaz.</p><div class="cols">${HELP.map(([t, rows]) => `<div><h5>${t}</h5>${rows.map(([a, k]) => `<div class="k"><span>${a}</span><kbd translate="no">${k}</kbd></div>`).join('')}</div>`).join('')}</div></div>`
     w.onclick = e => { if (e.target === w) toggleHelp() }
     document.body.append(w); helpEl = w
   }
@@ -492,9 +492,9 @@ export function initUI(c: any): UI {
     const k = animK(), nF = frameList().length
     show('animempty', !k); show('animbox', !!k)
     for (const id of ['atitle', 'aetitle']) { $(id).textContent = k ? core.cname(k) : 'Animação'; $(id).translate = !k }
-    if (!k) { $('animemptyt').textContent = nF >= 2 ? 'Junte os quadros selecionados numa animação: eles viram frames que tocam em loop.' : nF === 1 ? 'Este quadro não faz parte de uma animação. Selecione 2 ou mais quadros para criar uma.' : 'Selecione um quadro de uma animação, ou 2 ou mais quadros para criar uma.'; show('mkanim2', nF >= 2); return }
+    if (!k) { $('animemptyt').textContent = nF >= 2 ? '' : nF === 1 ? 'Este quadro não está numa animação. Selecione 2 ou mais para criar uma.' : 'Selecione um quadro da animação, ou 2 ou mais para criar uma.'; show('mkanim2', nF >= 2); return }
     const list: Frame[] = core.animFrames(k), same = core.animSame(list)
-    $('animnote').textContent = !k.anim ? 'Ligue o player para ver os quadros do contêiner tocando em loop, ao lado dele, na tela.' : list.length < 2 ? 'Jogue 2 ou mais quadros de mesmo tamanho dentro do contêiner. Eles tocam no player em ordem de posição.' : same ? `${list.length} frames. Ordem: de cima para baixo, da esquerda para a direita.` : 'Os quadros têm tamanhos diferentes: igualem para exportar.'
+    $('animnote').textContent = !k.anim ? '' : list.length < 2 ? 'Coloque 2 ou mais quadros do mesmo tamanho aqui dentro.' : same ? `${list.length} quadros.` : 'Os quadros têm tamanhos diferentes. Deixe todos iguais para exportar.'
     { // chips das ações (tags): trocam o que o player e as exportações usam
       const row = $('animtags'), tg: any[] = k.tags ?? [], key = JSON.stringify([k.id, tg.map(t => [t.id, t.name]), k.tag ?? 0])
       if (row.dataset.k !== key) {
@@ -642,7 +642,7 @@ export function initUI(c: any): UI {
       if (kind === 'c' && !doc.conts.get(id)!.collapsed) for (const ck of order) if (parentOf(ck) === id) add(ck, depth + 1)
     }
     for (const k of order) if (parentOf(k) === undefined || !doc.conts.has(parentOf(k)!)) add(k, 0)
-    if (!order.length) { const m = document.createElement('div'); m.className = 'more'; m.textContent = 'Nada aqui ainda. Use a ferramenta Quadro (F).'; tree.append(m) }
+    if (!order.length) { const m = document.createElement('div'); m.className = 'more'; m.textContent = 'Vazio. Crie um quadro com F.'; tree.append(m) }
     else if (rows >= MAXROWS) { const m = document.createElement('div'); m.className = 'more'; m.textContent = `Mostrando ${MAXROWS} de ${order.length.toLocaleString(locale())} itens`; tree.append(m) }
     $('lcount').textContent = `· ${order.length.toLocaleString(locale())}`
   }
@@ -736,7 +736,7 @@ export function initUI(c: any): UI {
     }
     // exportar: opções conforme o formato
     if (nF || true) {
-      const fmt = val('efmt').value, notes: Record<string, string> = { png: 'Imagem comum, ampliada na escala escolhida, sem suavizar.', ase: 'Abre no Aseprite com as camadas do quadro. Vários quadros do mesmo tamanho podem virar uma animação.', sheet: 'Junta os quadros selecionados numa imagem só e gera um JSON com as posições (formato do Aseprite, aceito em Godot, Phaser e outros). Dá para deixar espaço entre eles e cortar o vazio.', svg: 'Imagem vetorial: cada pixel vira um retângulo. Pode ser ampliada sem perder nitidez.', gpl: 'Paleta do quadro em .gpl (Aseprite, GIMP, Krita). Não precisa de quadro selecionado.' }
+      const fmt = val('efmt').value, notes: Record<string, string> = { png: 'PNG ampliado sem borrar.', ase: 'Mantém as camadas. Vários quadros do mesmo tamanho podem ir como animação.', sheet: 'Junta os quadros selecionados numa imagem só e gera um JSON com as posições (formato do Aseprite, aceito em Godot, Phaser e outros). Dá para deixar espaço entre eles e cortar o vazio.', svg: 'Cada pixel vira um quadrado vetorial.', gpl: 'Paleta em .gpl, abre no Aseprite, GIMP e Krita.' }
       $('efmtnote').textContent = notes[fmt]
       for (const b of $('fmtlist').querySelectorAll<HTMLElement>('.fmt')) { const on = b.dataset.fmt === fmt; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)) }
       show('sheetopts', fmt === 'sheet'); show('escalerow', fmt === 'png' || fmt === 'svg'); show('ebgrow', fmt !== 'gpl' && fmt !== 'ase'); show('eanimrow', false)

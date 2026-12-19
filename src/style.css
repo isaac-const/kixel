@@ -507,3 +507,4 @@ details.acc2{padding:0}
   .tabs2 button{min-height:44px}
 }
 @media (min-width:901px) and (max-width:1500px){#ctx{gap:4px;padding:5px}.cxs{padding-left:7px}}
+.hint:empty{display:none}
