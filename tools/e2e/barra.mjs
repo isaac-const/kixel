@@ -1,0 +1,41 @@
+// Barra de opções da ferramenta (topo): cada opção aparece só onde faz efeito, espelho, tolerância e menu Mais
+import { open, ok } from './harness.mjs'
+const t = await open({ lang: process.argv[2] })
+const { pg } = t
+const vis = id => pg.evaluate(id => { const e = document.getElementById(id); return !!e && !e.hidden && !e.closest('[hidden]') && e.offsetParent !== null }, id)
+const tool = n => pg.evaluate(n => { __app.setTool(n) }, n)
+
+await tool('pencil')
+ok('lápis: tamanho, pixel perfect, espelho e pontilhado', await vis('nfbrush') && await vis('cpp') && await vis('cmirror') && await vis('dither'))
+ok('lápis: sem tolerância nem degradê', !(await vis('nftol')) && !(await vis('gradc')))
+await tool('fill')
+ok('balde: tolerância e balde global, sem tamanho', await vis('nftol') && await vis('fillall') && !(await vis('nfbrush')))
+await tool('marquee')
+ok('seleção: modos visíveis, tolerância só na varinha', await vis('selmode') && !(await vis('nftol')))
+await pg.click('#selmode [data-selmode=wand]')
+ok('varinha mostra a tolerância', await vis('nftol'))
+await pg.click('#selmode [data-selmode=rect]')
+
+await tool('pencil')
+await pg.selectOption('#cmirror', 'xy')
+ok('espelho nos dois liga X e Y', await pg.evaluate(() => __app.S.opt.mirror && __app.S.opt.mirrorY))
+await pg.selectOption('#cmirror', '')
+await pg.keyboard.press('x')
+ok('tecla X atualiza a seleção do espelho', await pg.evaluate(() => document.getElementById('cmirror').value === 'x'))
+await pg.keyboard.press('x')
+
+await tool('fill')
+await pg.hover('#nftol'); await pg.mouse.wheel(0, -100); await pg.waitForTimeout(100)
+ok('rolar sobre a tolerância aumenta', await pg.evaluate(() => __app.S.tol === 5), await pg.evaluate(() => __app.S.tol))
+
+await tool('pencil')
+await pg.click('#cmore')
+ok('Mais abre o menu', await vis('cmorepop'))
+await pg.click('#cmorepop [data-opt=tile]')
+ok('Modo tile liga pelo menu', await pg.evaluate(() => __app.S.opt.tile))
+await pg.click('#cmore')
+ok('clicar de novo em Mais fecha', !(await vis('cmorepop')))
+ok('Mais fica marcado com opção ligada', await pg.evaluate(() => document.getElementById('cmore').classList.contains('on')))
+await pg.click('#cmore'); await pg.keyboard.press('Escape')
+ok('Esc fecha o menu', !(await vis('cmorepop')))
+await t.done()

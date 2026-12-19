@@ -32,9 +32,26 @@
       <button id="redo" data-icon="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"></button>
       <span class="sep"></span>
       <span id="ctool" class="chip on"></span>
-      <label class="nf" id="nfbrush" title="Tamanho do pincel: digite, ou role o mouse sobre o número ([ e ] também mudam)"><span data-icon="brush"></span><input id="cbrushin" type="number" min="1" max="32" value="1" aria-label="Tamanho do pincel em pixels" /><em>px</em></label>
-      <label class="nf" id="nfop" title="Opacidade do pincel: digite, ou role o mouse sobre o número (Shift muda de 1 em 1)"><span data-icon="droplet"></span><input id="copin" type="number" min="1" max="100" value="100" aria-label="Opacidade do pincel em porcentagem" /><em>%</em></label>
-      <button id="cpp" class="tgl top" data-opt="pp" data-icon="wandsp" aria-pressed="true" aria-label="Pixel perfect" title="Pixel perfect: tira os cantos em L do traço. Clique para ligar ou desligar"></button>
+      <label class="nf" id="nfbrush" data-t="pencil eraser shade line rect ellipse poly curve" title="Tamanho do pincel: digite, ou role o mouse sobre o número ([ e ] também mudam)"><span data-icon="brush"></span><input id="cbrushin" type="number" min="1" max="32" value="1" aria-label="Tamanho do pincel em pixels" /><em>px</em></label>
+      <label class="nf" id="nfop" data-t="pencil shade fill line rect ellipse poly curve gradient" title="Opacidade do pincel: digite, ou role o mouse sobre o número (Shift muda de 1 em 1)"><span data-icon="droplet"></span><input id="copin" type="number" min="1" max="100" value="100" aria-label="Opacidade do pincel em porcentagem" /><em>%</em></label>
+      <div class="seg cseg" id="shademode" data-t="shade" title="Pinte sobre o desenho para clarear ou escurecer. Segure Alt para fazer o contrário."><button data-shade="light" class="on">Clarear</button><button data-shade="dark">Escurecer</button></div>
+      <div class="seg cseg" id="selmode" data-t="marquee"><button data-selmode="rect" class="on" title="Retângulo (M)">Retângulo</button><button data-selmode="lasso" title="Laço: desenhe o contorno à mão (Q)">Laço</button><button data-selmode="wand" title="Varinha: seleciona pixels de cor parecida (W)">Varinha</button></div>
+      <label class="nf" id="nftol" data-t="fill marquee" title="Tolerância: quanto uma cor pode diferir e ainda entrar. Digite, ou role o mouse sobre o número"><span class="nfl">Tolerância</span><input class="tol" id="ctol" type="number" min="0" max="100" value="0" aria-label="Tolerância em porcentagem" /><em>%</em></label>
+      <label class="cxs" data-t="gradient" title="Cor onde o degradê termina. Ele vai da cor atual até esta"><span>Cor final</span><input id="gradc" type="color" value="#1a1c2c" /></label>
+      <label class="cxs" data-t="gradient"><span>Estilo</span><select id="gradmode"><option value="dither">Pontilhado</option><option value="bands">Faixas</option></select></label>
+      <label class="cxs" data-t="gradient"><span>Forma</span><select id="gradkind"><option value="linear">Linear</option><option value="radial">Radial</option></select></label>
+      <button id="cpp" class="tgl top" data-opt="pp" data-icon="wandsp" data-t="pencil eraser shade" aria-pressed="true" title="Pixel perfect: tira os cantos em L do traço de 1 px">Pixel perfect</button>
+      <button id="fillrow" class="tgl top" data-opt="fill" data-icon="fill" data-t="rect ellipse poly" aria-pressed="false" title="Preencher formas: retângulo, elipse e polígono saem cheios">Preencher</button>
+      <button id="fillall" class="tgl top" data-opt="fillAll" data-icon="fill" data-t="fill" aria-pressed="false" title="Balde em todo o quadro: troca todos os pixels da mesma cor, mesmo os que não se tocam">Balde global</button>
+      <label class="cxs" data-t="pencil eraser shade line rect ellipse poly curve" title="Espelho: o que você desenha aparece também do outro lado do quadro (teclas X e Y)"><span data-icon="flip"></span><select id="cmirror" aria-label="Espelho"><option value="">Sem espelho</option><option value="x">Espelho horizontal</option><option value="y">Espelho vertical</option><option value="xy">Espelho nos dois</option></select></label>
+      <label class="cxs" id="dithrow" data-t="pencil fill line rect ellipse poly curve" title="Pontilhado: pinta só parte dos pixels, em xadrez"><span data-icon="grid"></span><select id="dither" aria-label="Pontilhado"><option value="0">Sem pontilhado</option><option value="1">Pontilhado 25%</option><option value="2">Pontilhado 50%</option><option value="3">Pontilhado 75%</option></select></label>
+      <button id="cmore" class="cdd" data-t="pencil eraser shade line rect ellipse poly curve fill gradient" aria-haspopup="true" aria-expanded="false" title="Mais opções da ferramenta">Mais<span data-icon="chevd"></span></button>
+      <span class="cxhint" data-t="picker">Clique no desenho para pegar a cor</span>
+    </div>
+    <div id="cmorepop" class="cpop" hidden>
+      <button class="tgl" data-opt="round" data-icon="ellipse" data-t="pencil eraser shade" aria-pressed="false" title="Pincel redondo: tira os cantos do pincel (a partir de 3 px)">Pincel redondo</button>
+      <button class="tgl" data-opt="tile" data-icon="grid" aria-pressed="false" title="Modo tile: mostra o quadro repetido em volta e o desenho dá a volta pelas bordas (para texturas sem emenda)">Modo tile</button>
+      <button id="brushimgrow" class="tgl" data-icon="close" aria-pressed="false" hidden title="Voltar ao pincel quadrado (agora o pincel é feito de uma seleção)">Pincel da seleção</button>
     </div>
     <div id="zoombox">
       <button id="zout" data-icon="zout" aria-label="Menos zoom"></button><span id="zlabel">100%</span><button id="zin" data-icon="zin" aria-label="Mais zoom"></button><button id="fit" data-icon="fit" title="Ver tudo (Shift+1)" aria-label="Ver tudo"></button>
@@ -79,6 +96,7 @@
         <div class="row"><button id="cfit" data-icon="fitc">Ajustar ao conteúdo</button></div>
         <div id="animbox"><h4 class="sub">Animação</h4>
           <button id="animtoggle" class="tgl wide" data-icon="film" aria-pressed="false" title="Mostra, ao lado do contêiner, um player que toca em loop os quadros que estão dentro dele">Player na tela</button>
+          <div class="onionbox"><button id="onionrow" class="tgl" data-opt="onion" data-icon="ghost" aria-pressed="false" title="Onion skin: mostra os frames vizinhos da animação em transparência (os de antes em vermelho, os de depois em azul), para guiar o desenho">Onion skin</button><div id="onionopts" class="tgrid" hidden><label class="f m" title="Quantos frames mostrar de cada lado"><i>Frames</i><select id="onionn"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><button class="tgl" data-opt="onionNext" data-icon="skipf" aria-pressed="false" title="Mostrar também os frames seguintes (em azul)">Seguintes</button></div></div>
           <p id="animnote" class="hint"></p>
           <div id="animopts">
             <div class="row"><label class="f m"><i>FPS</i><input id="fps" type="number" min="1" max="120" value="8" /></label><label class="f m"><i>Escala</i><select id="gifscale"><option value="auto">Auto</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label></div>
@@ -149,23 +167,7 @@
         <div id="selcols"></div>
       </section>
 
-      <section id="s-tool"><h4>Ferramenta</h4>
-        <div id="shaderow"><div class="seg" id="shademode" role="tablist"><button data-shade="light" class="on">Clarear</button><button data-shade="dark">Escurecer</button></div>
-        <p class="hint">Pinte sobre o desenho para clarear ou escurecer. Segure Alt para fazer o contrário.</p></div>
-        <div id="gradrow"><label class="f"><i>Cor final</i><input id="gradc" type="color" value="#1a1c2c" /></label>
-        <label class="f"><i>Estilo</i><select id="gradmode"><option value="dither">Pontilhado</option><option value="bands">Faixas</option></select></label>
-        <label class="f"><i>Forma</i><select id="gradkind"><option value="linear">Linear</option><option value="radial">Radial</option></select></label>
-        <p class="hint">Arraste do começo ao fim do degradê. Vai da cor atual até a cor final. Se houver uma seleção, só ela é preenchida. Shift trava o ângulo.</p></div>
-        <label class="f" id="dithrow"><i>Pontilhado</i><select id="dither"><option value="0">Desligado</option><option value="1">25%</option><option value="2">50%</option><option value="3">75%</option></select></label>
-        <label class="slide" id="tolrow"><span>Tolerância do balde</span><input class="tol" type="range" min="0" max="100" value="0" title="Quanto uma cor pode diferir para o balde ainda pintar" /><b class="tolv">0%</b></label>
-        <div class="tgrid"><button class="tgl" data-opt="pp" data-icon="wandsp" aria-pressed="true" title="Pixel perfect: tira os cantos em L do traço">Pixel perfect</button><button class="tgl" data-opt="mirror" data-icon="flip" aria-pressed="false" title="Espelho: o que você desenha aparece também do outro lado do quadro (tecla X)">Espelho horizontal</button><button class="tgl" data-opt="mirrorY" data-icon="flip" aria-pressed="false" title="Espelho vertical: o que você desenha aparece também em cima e embaixo (tecla Y)">Espelho vertical</button><button class="tgl" data-opt="round" data-icon="ellipse" aria-pressed="false" title="Pincel redondo: tira os cantos do pincel (a partir de 3 px)">Pincel redondo</button><button class="tgl" data-opt="fillAll" data-icon="fill" aria-pressed="false" title="Balde em todo o quadro: troca todos os pixels da mesma cor, mesmo os que não se tocam">Balde global</button><button class="tgl" data-opt="tile" data-icon="grid" aria-pressed="false" title="Modo tile: mostra o quadro repetido em volta e o desenho dá a volta pelas bordas (para texturas sem emenda)">Modo tile</button><button id="brushimgrow" class="tgl" data-icon="close" aria-pressed="false" hidden title="Voltar ao pincel quadrado (agora o pincel é feito de uma seleção)">Pincel da seleção</button><button id="onionrow" class="tgl" data-opt="onion" data-icon="ghost" aria-pressed="false" title="Onion skin: mostra os frames vizinhos da animação em transparência (os de antes em vermelho, os de depois em azul), para guiar o desenho">Onion skin</button><div id="onionopts" class="tgrid" hidden><label class="f m" title="Quantos frames mostrar de cada lado"><i>Frames</i><select id="onionn"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><button class="tgl" data-opt="onionNext" data-icon="skipf" aria-pressed="false" title="Mostrar também os frames seguintes (em azul)">Seguintes</button></div><button id="fillrow" class="tgl" data-opt="fill" data-icon="fill" aria-pressed="false" title="Preencher formas: retângulo e elipse saem cheios">Preencher formas</button></div>
-      </section>
 
-      <section id="s-psel"><h4>Seleção</h4>
-        <div class="seg" id="selmode" role="tablist"><button data-selmode="rect" class="on" title="Retângulo (M)">Retângulo</button><button data-selmode="lasso" title="Laço: desenhe o contorno à mão (Q)">Laço</button><button data-selmode="wand" title="Varinha: seleciona pixels de cor parecida (W)">Varinha</button></div>
-        <label class="slide" id="tolrow2"><span>Tolerância</span><input class="tol" type="range" min="0" max="100" value="0" /><b class="tolv">0%</b></label>
-        <p class="hint" id="selhint"></p>
-      </section>
 
       <section id="s-adjust"><h4>Ajustar cores</h4>
         <p class="hint">Vale para a seleção de pixels ou, sem seleção, para o quadro todo (camada ativa).</p>

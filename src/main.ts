@@ -123,7 +123,7 @@ function flyTo(x: number, y: number, zoom: number, ms = 350) { anim = { from: { 
 // área livre da tela: desconta as barras flutuantes de cima e de baixo, para o desenho não ficar escondido atrás delas
 function safeArea() {
   const st = $('stage').getBoundingClientRect(); let t = 0, b = 0
-  for (const id of ['ctx', 'zoombox', 'mtop']) { const e = document.getElementById(id); if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) t = Math.max(t, r.bottom - st.top) } }
+  for (const id of ['ctx', 'mtop']) { const e = document.getElementById(id); if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) t = Math.max(t, r.bottom - st.top) } }
   for (const id of ['tools', 'palette2']) { const e = document.getElementById(id); if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) b = Math.max(b, st.bottom - r.top) } }
   t = Math.min(t, cssH * 0.3); b = Math.min(b, cssH * 0.3)
   return { t, b }

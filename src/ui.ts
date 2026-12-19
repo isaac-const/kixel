@@ -97,7 +97,7 @@ export function initUI(c: any): UI {
   const toolCursor = (t: string) => (t === 'hand' ? 'grab' : ['pencil', 'eraser', 'shade', 'fill', 'picker', 'frame', 'container', 'anim', 'note', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient', 'marquee'].includes(t) ? 'crosshair' : 'default')
   function toolChanged(t: string) {
     groupsSync(t); gClose()
-    show('fillrow', t === 'rect' || t === 'ellipse' || t === 'poly'); show('onionrow', DRAW.includes(t)); show('tolrow', t === 'fill'); ctxSync()
+    moreClose(); ctxSync()
     for (const b of tb.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.tool === t)
     const d = TOOLS.find(x => x[0] === t); if (d) $('ctool').innerHTML = icon(t) + `<span>${d[1]}</span>`
     show('presets', t === 'frame'); show('props', t !== 'frame')
@@ -186,12 +186,32 @@ export function initUI(c: any): UI {
     for (const b of document.querySelectorAll<HTMLElement>('#selmode [data-selmode]')) b.classList.toggle('on', b.dataset.selmode === S.selMode)
     for (const r of document.querySelectorAll<HTMLInputElement>('input.tol')) r.value = String(S.tol)
     for (const v of document.querySelectorAll<HTMLElement>('.tolv')) v.textContent = S.tol + '%'
-    $('selhint').textContent = S.selMode === 'wand' ? 'Clique numa cor para selecionar os pixels parecidos que se tocam. Shift soma, Alt pega todos do quadro.' : S.selMode === 'lasso' ? 'Arraste para contornar à mão. Shift soma à seleção.' : 'Arraste para selecionar um retângulo.'
-    groupsSync(S.tool); show('tolrow2', S.selMode === 'wand'); show('tolrow', S.tool === 'fill'); show('shaderow', S.tool === 'shade'); show('gradrow', S.tool === 'gradient'); { const gm = $<HTMLSelectElement>('gradmode'), gk = $<HTMLSelectElement>('gradkind'); gm.value = S.gradMode; gk.value = S.gradKind; if (document.activeElement !== $('gradc')) val('gradc').value = hexOf(S.color2) }
+    $('selmode').title = S.selMode === 'wand' ? 'Clique numa cor para selecionar os pixels parecidos que se tocam. Shift soma, Alt pega todos do quadro.' : S.selMode === 'lasso' ? 'Arraste para contornar à mão. Shift soma à seleção.' : 'Arraste para selecionar um retângulo.'
+    groupsSync(S.tool); ctxVis(); { const gm = $<HTMLSelectElement>('gradmode'), gk = $<HTMLSelectElement>('gradkind'); gm.value = S.gradMode; gk.value = S.gradKind; if (document.activeElement !== $('gradc')) val('gradc').value = hexOf(S.color2) }
     for (const b of document.querySelectorAll<HTMLElement>('#shademode [data-shade]')) b.classList.toggle('on', b.dataset.shade === S.shade)
-    show('brushimgrow', !!S.brushImg); show('onionopts', !!S.opt.onion && DRAW.includes(S.tool)); { const on = $<HTMLSelectElement>('onionn'); if (on) on.value = String(S.onionN) }
+    show('brushimgrow', !!S.brushImg); show('onionopts', !!S.opt.onion); { const on = $<HTMLSelectElement>('onionn'); if (on) on.value = String(S.onionN) }
     const dsel = $<HTMLSelectElement>('dither'); if (dsel) dsel.value = String(S.dither)
+    $<HTMLSelectElement>('cmirror').value = (S.opt.mirror ? 'x' : '') + (S.opt.mirrorY ? 'y' : '')
+    $('cmore').classList.toggle('on', !!(S.opt.round || S.opt.tile || S.brushImg))
   }
+  // barra de cima: cada opção aparece só para as ferramentas em que faz efeito (data-t lista as ferramentas)
+  function ctxVis() {
+    const t = S.tool
+    for (const el of document.querySelectorAll<HTMLElement>('#ctx [data-t], #cmorepop [data-t]')) el.hidden = !el.dataset.t!.split(' ').includes(t)
+    if (t === 'marquee' && S.selMode !== 'wand') $('nftol').hidden = true
+  }
+  // menu "Mais": abre embaixo do botão; clicar de novo, fora ou Esc fecha
+  const morePop = $('cmorepop')
+  function moreClose() { morePop.hidden = true; $('cmore').setAttribute('aria-expanded', 'false') }
+  $('cmore').onclick = e => {
+    e.stopPropagation(); if (!morePop.hidden) { moreClose(); return }
+    const r = $('cmore').getBoundingClientRect(), st = $('stage').getBoundingClientRect()
+    morePop.hidden = false; $('cmore').setAttribute('aria-expanded', 'true')
+    const w = morePop.offsetWidth; morePop.style.left = Math.max(8, Math.min(st.width - w - 8, r.right - st.left - w)) + 'px'; morePop.style.top = (r.bottom - st.top + 6) + 'px'
+  }
+  document.addEventListener('pointerdown', e => { if (!morePop.hidden && !morePop.contains(e.target as Node) && !$('cmore').contains(e.target as Node)) moreClose() })
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !morePop.hidden) moreClose() })
+  $<HTMLSelectElement>('cmirror').onchange = e => { const v = (e.target as HTMLSelectElement).value; S.opt.mirror = v.includes('x'); S.opt.mirrorY = v.includes('y'); core.invalidate(); ctxSync() }
   for (const b of document.querySelectorAll<HTMLElement>('#shademode [data-shade]')) b.onclick = () => { S.shade = b.dataset.shade; ctxSync() }
   $<HTMLSelectElement>('onionn').onchange = e => { S.onionN = Number((e.target as HTMLSelectElement).value); core.invalidate() }
   $<HTMLSelectElement>('gradmode').onchange = e => { S.gradMode = (e.target as HTMLSelectElement).value }
@@ -223,6 +243,7 @@ export function initUI(c: any): UI {
   }
   numberField($('nfbrush'), val('cbrushin'), () => S.brush, v => { S.brush = v }, 1, 32, 1)
   numberField($('nfop'), val('copin'), () => S.opacity, v => { S.opacity = v }, 1, 100, 5)
+  numberField($('nftol'), val('ctol'), () => S.tol, v => { S.tol = v }, 0, 100, 5)
 
   // ------------------------------------------------------------ propriedades: quadro
   const single = (): Frame | null => (selSet.size === 1 ? S.sel : null)
@@ -653,7 +674,7 @@ export function initUI(c: any): UI {
     show('s-frame', tabs && tab === 'quadro'); show('s-bg', tabs && tab === 'quadro'); show('s-layers', nF === 1 && tab === 'camadas')
     show('s-cont', !!k); show('s-ref', !!r); show('s-note', !!note)
     show('s-align', tabs && tab === 'quadro' && nF >= 2); show('s-sel', tabs && tab === 'cor')
-    show('s-color', none || (tabs && tab === 'cor') || (!tabs && draw)); show('s-tool', draw && (!tabs || tab === 'cor')); show('s-psel', S.tool === 'marquee' && (!tabs || tab === 'cor')); show('s-adjust', nF >= 1 && (!tabs || tab === 'cor')); show('s-refadd', none); show('s-export', (tabs && tab === 'exportar'))
+    show('s-color', none || (tabs && tab === 'cor') || (!tabs && draw)); show('s-adjust', nF >= 1 && (!tabs || tab === 'cor')); show('s-refadd', none); show('s-export', (tabs && tab === 'exportar'))
     // árvore
     const key = `${doc.version}|${doc.zorder.length}|${[...selSet].map((x: Frame) => x.id).join(',')}|${S.selCont?.id ?? 0}|${S.selRef?.id ?? 0}`
     if (key !== treeKey && !document.querySelector('#tree input.ren')) { treeKey = key; buildTree() }

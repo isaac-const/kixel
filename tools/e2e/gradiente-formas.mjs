@@ -5,7 +5,7 @@ const tool = k => pg.keyboard.press(k)
 // gradiente linear pontilhado, cor 1 laranja -> cor final azul
 await pg.evaluate(() => { __app.S.color = [255, 0, 0, 255]; __app.S.color2 = [0, 0, 255, 255] })
 await tool('r'); await pg.waitForTimeout(150)
-ok('painel do degradê aparece', await pg.evaluate(() => !document.getElementById('gradrow').hidden))
+ok('opções do degradê aparecem na barra de cima', await pg.evaluate(() => !document.getElementById('gradc').closest('[data-t]').hidden && document.getElementById('nfbrush').hidden))
 await drag(.5, 8.5, 15.5, 8.5, 6)
 const a = await px(0, 5), b = await px(15, 5)
 ok('começo é a cor 1 e fim é a cor final', a.join() === '255,0,0,255' && b.join() === '0,0,255,255', a.join() + ' | ' + b.join())
