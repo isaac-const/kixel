@@ -324,7 +324,7 @@ export function initUI(c: any): UI {
   $('ecopy').onclick = () => void core.copyPng(val('escale').value, val('ebg').checked)
   val('escale').onchange = () => panels(true); val('efmt').onchange = () => panels(true)
   // formatos como cartões: nome e para que serve, um clique escolhe (o select fica escondido e guarda o valor)
-  const FMT: Record<string, [string, string]> = { png: ['image', 'Imagem ampliada, sem suavizar'], ase: ['layers', 'Abre no Aseprite com as camadas'], sheet: ['sheet', 'Todos os quadros numa imagem, com JSON'], svg: ['code', 'Vetor: cada pixel vira um quadrado'], godot: ['code', 'Sprite sheet e SpriteFrames (.tres)'], gpl: ['droplet', 'Paleta de cores do quadro'] }
+  const FMT: Record<string, [string, string]> = { png: ['image', 'Imagem'], ase: ['layers', '.aseprite com camadas'], sheet: ['sheet', 'PNG + JSON'], svg: ['code', 'Vetor'], godot: ['code', 'PNG + SpriteFrames'], gpl: ['droplet', '.gpl'] }
   for (const o of val('efmt').querySelectorAll('option')) {
     const b = document.createElement('button'), [ic, sub] = FMT[o.value] ?? ['download', '']
     b.className = 'fmt'; b.dataset.fmt = o.value; b.setAttribute('role', 'radio'); b.innerHTML = icon(ic) + '<span class="tx"><b></b><small></small></span>'
@@ -649,7 +649,7 @@ export function initUI(c: any): UI {
       if (kind === 'c' && !doc.conts.get(id)!.collapsed) for (const ck of order) if (parentOf(ck) === id) add(ck, depth + 1)
     }
     for (const k of order) if (parentOf(k) === undefined || !doc.conts.has(parentOf(k)!)) add(k, 0)
-    if (!order.length) { const m = document.createElement('div'); m.className = 'more'; m.textContent = 'Vazio. Crie um quadro com F.'; tree.append(m) }
+    if (!order.length) { const m = document.createElement('div'); m.className = 'more'; m.textContent = 'Nenhum objeto'; tree.append(m) }
     else if (rows >= MAXROWS) { const m = document.createElement('div'); m.className = 'more'; m.textContent = `Mostrando ${MAXROWS} de ${order.length.toLocaleString(locale())} itens`; tree.append(m) }
     $('lcount').textContent = `· ${order.length.toLocaleString(locale())}`
   }

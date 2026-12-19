@@ -17,7 +17,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const doc = new Doc()
 const glc = $<HTMLCanvasElement>('gl'), ov = $<HTMLCanvasElement>('ov'), octx = ov.getContext('2d')!
 let R: Renderer
-try { R = new Renderer(glc) } catch (e) { document.body.innerHTML = `<p style="padding:24px;color:#fff;font:16px system-ui">Este navegador não tem WebGL2: ${(e as Error).message}</p>`; throw e }
+try { R = new Renderer(glc) } catch (e) { document.body.innerHTML = `<p style="padding:24px;color:#fff;font:16px system-ui">O Kixel precisa de WebGL2 e não conseguiu usar a placa de vídeo.</p>`; throw e }
 
 // ================================================================ estado
 const PALETTE = ['#1a1c2c', '#5d275d', '#b13e53', '#ef7d57', '#ffcd75', '#a7f070', '#38b764', '#257179', '#29366f', '#3b5dc9', '#41a6f6', '#73eff7', '#f4f4f4', '#94b0c2', '#566c86', '#333c57']
@@ -440,9 +440,9 @@ function trimFrames() {
     if (!b || (b.w === f.w && b.h === f.h)) return
     reshapeFrame(f, f.x + b.x, f.y + b.y, b.w, b.h); n++
   })
-  if (!boxes.some(Boolean)) toast(fr.length > 1 ? 'Os quadros estão vazios.' : 'O quadro está vazio.')
-  else if (!n) toast('Não há sobra para cortar.')
-  else { toast(n > 1 ? `Sobra cortada em ${n} quadros` : 'Sobra cortada'); invalidate(); ui.panels(true) }
+  if (!boxes.some(Boolean)) toast(fr.length > 1 ? 'Quadros vazios' : 'Quadro vazio')
+  else if (!n) toast('Nada para aparar')
+  else { toast(n > 1 ? `${n} quadros aparados` : 'Quadro aparado'); invalidate(); ui.panels(true) }
 }
 function reshapeFrame(f: Frame, nx: number, ny: number, nw: number, nh: number) {
   nw = Math.max(1, Math.min(2048, Math.round(nw))); nh = Math.max(1, Math.min(2048, Math.round(nh)))
@@ -1574,7 +1574,7 @@ function menuItems(wx: number, wy: number): MenuItem[] {
   }
   if (n) {
     add('Copiar', () => copyFrames(), 'Ctrl+C'); add('Colar aqui', () => pasteFrames({ x: Math.round(wx), y: Math.round(wy) }), 'Ctrl+V', !frameClip)
-    add('Duplicar', duplicateSelection, 'Ctrl+D'); add('Cortar sobra', trimFrames); sep()
+    add('Duplicar', duplicateSelection, 'Ctrl+D'); add('Aparar bordas vazias', trimFrames); sep()
     add('Trazer para frente', () => reorder(true), 'Ctrl+]'); add('Enviar para trás', () => reorder(false), 'Ctrl+['); sep()
     add('Agrupar em contêiner', () => void groupSelection(), 'Ctrl+G'); add('Criar animação com estes quadros', createAnimation)
     if (fr.some(f => f.parent !== undefined)) add('Tirar do contêiner', removeFromContainer); sep()

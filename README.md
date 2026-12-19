@@ -16,7 +16,7 @@ npm run build        # tsc + vite build
 ./desktop/instalar.sh      # gera o build e instala só para o seu usuário, sem sudo
 ./desktop/desinstalar.sh   # tira o app (os desenhos ficam em ~/.config/Kixel; --tudo apaga também)
 ```
-Usa o Electron do sistema (no Arch, `electron43`). Aparece no menu de apps como Kixel, abre `.kixel` com duplo clique e os espaços ficam salvos no computador. Pelo terminal: `kixel` abre o app e `kixel-cli` é a linha de comando.
+Usa o Electron do sistema (no Arch, `electron43`), pelo XWayland, porque no Wayland ele fica sem placa de vídeo e sem WebGL2. Aparece no menu de apps como Kixel, abre `.kixel` com duplo clique e os espaços ficam salvos no computador. Pelo terminal: `kixel` abre o app e `kixel-cli` é a linha de comando.
 
 ### No celular Android, pelo cabo
 ```bash
@@ -76,7 +76,7 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 ## Quadros, contêineres e camadas
 - **Lista de objetos (esquerda):** quadros, imagens de referência, notas e contêineres na mesma lista. Arraste para reordenar; solte no meio de um contêiner para colocar dentro. Olho oculta, cadeado trava, duplo clique renomeia. A ordem da lista decide quem aparece por cima.
 - **Quadros:** a ferramenta Quadro (F) abre uma lista de tamanhos (comuns, portáteis, consoles, computadores, ícones), aceita largura e altura livres ou arrastar na tela. Até 2048 × 2048. Alças nos 8 pontos redimensionam sem mexer nos pixels. Fundo sólido ou transparente (xadrez).
-- **Recortar:** corta a sobra transparente em volta do desenho, sem mexer nos pixels. Quadros do mesmo tamanho recortam juntos, para a animação não pular.
+- **Aparar:** tira as bordas vazias em volta do desenho, sem mexer nos pixels. Quadros do mesmo tamanho são aparados juntos, para a animação não pular.
 - **Pixel sob o cursor:** a posição aparece ao lado do zoom.
 - **Seleção múltipla:** Shift + clique, ou arrastar uma área vazia. Mover, duplicar, apagar, exportar e agrupar valem para todos. Alinhar, distribuir e linhas-guia que grudam (Ctrl desliga).
 - **Contêineres (S, ou Ctrl+G):** arrastar o contêiner move tudo dentro. Ctrl+Shift+G desagrupa.

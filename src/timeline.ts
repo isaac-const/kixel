@@ -22,7 +22,7 @@ export function initTimeline(c: TLCtx) {
   el.innerHTML = `<div class="tlcard" role="dialog" aria-label="Ordem e tags">
     <header><h3></h3><span class="sp"></span><button class="tlundo" data-i="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button><button class="tlredo" data-i="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"></button><button class="tlclose" data-i="close" title="Fechar (Esc)" aria-label="Fechar"></button></header>
     <div class="tlbody">
-      <aside class="tltags"><h5>Ações (tags)</h5><div class="tllist"></div><button class="tlnew" data-i="plus" title="Nova tag com os selecionados">Nova tag</button><p class="hint">Uma tag separa uma ação, como andar ou pular. A tag escolhida vale para a prévia e para as exportações.</p></aside>
+      <aside class="tltags"><h5>Ações (tags)</h5><div class="tllist"></div><button class="tlnew" data-i="plus" title="Nova tag com os selecionados">Nova tag</button></aside>
       <main>
         <div class="tlbar">
           <button class="tlfirst" data-i="arrll" title="Levar a seleção para o início" aria-label="Levar a seleção para o início"></button>

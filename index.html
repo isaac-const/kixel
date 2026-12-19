@@ -46,7 +46,6 @@
       <label class="cxs" data-t="pencil eraser shade line rect ellipse poly curve" title="Espelho (teclas X e Y)"><span data-icon="flip"></span><select id="cmirror" aria-label="Espelho"><option value="">Sem espelho</option><option value="x">Espelho horizontal</option><option value="y">Espelho vertical</option><option value="xy">Espelho nos dois</option></select></label>
       <label class="cxs" id="dithrow" data-t="pencil fill line rect ellipse poly curve" title="Pontilhado"><span data-icon="grid"></span><select id="dither" aria-label="Pontilhado"><option value="0">Sem pontilhado</option><option value="1">Pontilhado 25%</option><option value="2">Pontilhado 50%</option><option value="3">Pontilhado 75%</option></select></label>
       <button id="cmore" class="cdd" data-t="pencil eraser shade line rect ellipse poly curve fill gradient" aria-haspopup="true" aria-expanded="false" title="Mais opções da ferramenta">Mais<span data-icon="chevd"></span></button>
-      <span class="cxhint" data-t="picker">Clique para pegar a cor. Com outras ferramentas, segure Alt.</span>
     </div>
     <div id="cmorepop" class="cpop" hidden>
       <button class="tgl" data-opt="round" data-icon="ellipse" data-t="pencil eraser shade" aria-pressed="false" title="Pincel redondo (a partir de 3 px)">Pincel redondo</button>
@@ -67,7 +66,6 @@
     <button class="sheet-close" data-close data-icon="close" aria-label="Fechar painel" title="Fechar"></button>
     <div id="presets" hidden>
       <section><h4>Novo quadro</h4>
-        <p class="hint">Escolha um tamanho ou arraste na tela.</p>
         <div class="row"><label class="f"><i>L</i><input id="fw" type="number" min="1" max="2048" value="16" /></label><label class="f"><i>A</i><input id="fh" type="number" min="1" max="2048" value="16" /></label></div>
         <div class="row"><button id="fcreate" class="primary" data-icon="plus">Criar quadro</button></div>
       </section>
@@ -81,25 +79,23 @@
       <section id="s-color"><h4 id="ctitle">Cor</h4>
         <div class="row"><select id="palsel" aria-label="Paleta"></select><button id="palimport" title="Importar paleta (.gpl, .hex, .pal, .txt)" aria-label="Importar paleta" data-icon="upload"></button><input id="palfile" type="file" accept=".gpl,.hex,.pal,.txt,text/plain" hidden /><button id="palramp" data-icon="blend" aria-label="Gerar rampa de tons" title="Gerar tons: 7 variações da cor atual, de sombra a luz"></button><button id="palframe" data-icon="pixelate" aria-label="Paleta do desenho" title="Pegar as cores do desenho para Minha paleta"></button><button id="paladd" title="Guardar a cor atual em Minha paleta" aria-label="Guardar a cor atual em Minha paleta" data-icon="plus"></button></div>
         <div id="palette" class="pal" aria-label="Cores da paleta"></div>
-        <div id="recentrow" hidden><i>Usadas agora há pouco</i><div id="recent" class="pal" aria-label="Cores recentes"></div></div>
+        <div id="recentrow" hidden><i>Cores recentes</i><div id="recent" class="pal" aria-label="Cores recentes"></div></div>
         <div class="row cur"><button id="cpick" class="swbtn" aria-label="Seletor de cor" title="Abrir o seletor de cor"></button><label class="f m"><i>#</i><input id="hex" value="ef7d57" maxlength="7" spellcheck="false" /></label></div>
         <p id="palnote" hidden></p>
       </section>
 
       <section id="s-sel"><h4>Cores do quadro</h4>
-        <p class="hint">Mudar uma cor aqui troca todos os pixels dela.</p>
         <div id="selcols"></div>
       </section>
 
       <section id="s-none"><h4>Nada selecionado</h4>
-        <p class="hint">Clique num quadro para ver as propriedades.</p>
         <div class="row"><button id="nonenew" class="primary" data-icon="frame">Criar quadro</button></div>
       </section>
       <section id="s-frame"><h4 id="qtitle">Quadro</h4>
         <label class="f"><i>Nome</i><input id="fname" spellcheck="false" /></label>
         <div class="g4"><label class="f m"><i>X</i><input id="px" type="number" step="1" /></label><label class="f m"><i>Y</i><input id="py" type="number" step="1" /></label><label class="f m"><i>L</i><input id="pw" type="number" min="1" max="2048" /></label><label class="f m"><i>A</i><input id="ph" type="number" min="1" max="2048" /></label></div>
         <label class="f" id="durrow" hidden><i>Duração (ms)</i><input id="fdur" type="number" min="10" step="10" placeholder="padrão" /></label>
-        <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="trim" data-icon="crop" title="Cortar a sobra transparente em volta do desenho">Recortar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
+        <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="trim" data-icon="crop" title="Aparar: tira as bordas vazias em volta do desenho">Aparar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
       </section>
 
       <section id="s-layers"><h4>Camadas do quadro</h4>
@@ -120,7 +116,6 @@
       </section>
 
       <section id="s-adjust"><details id="adjbox" class="acc2"><summary>Ajustar cores</summary>
-        <p class="hint">Vale para a seleção ou, sem ela, para a camada inteira.</p>
         <label class="slide"><span>Matiz</span><input id="adjh" type="range" min="-180" max="180" value="0" /><b id="adjhv">0°</b></label>
         <label class="slide"><span>Saturação</span><input id="adjs" type="range" min="-100" max="100" value="0" /><b id="adjsv">0%</b></label>
         <label class="slide"><span>Brilho</span><input id="adjl" type="range" min="-100" max="100" value="0" /><b id="adjlv">0%</b></label>
@@ -129,7 +124,6 @@
       </section>
 
       <section id="s-cont"><h4>Contêiner</h4>
-        <p class="hint">Arrastar o contêiner leva junto tudo que está dentro.</p>
         <div class="row"><label class="f"><i>Nome</i><input id="cname" spellcheck="false" /></label></div>
         <div class="row"><label class="f"><i>X</i><input id="cx" type="number" step="1" /></label><label class="f"><i>Y</i><input id="cy" type="number" step="1" /></label></div>
         <div class="row"><label class="f"><i>L</i><input id="cw" type="number" min="8" /></label><label class="f"><i>A</i><input id="ch" type="number" min="8" /></label></div>
@@ -138,7 +132,6 @@
       </section>
 
       <section id="s-note"><h4>Nota</h4>
-        <p class="hint">Duplo clique na nota para escrever.</p>
         <textarea id="ntext" rows="5" spellcheck="false" placeholder="Escreva aqui..."></textarea>
         <div id="ncolors" class="ncolors"></div>
         <div class="g4"><label class="f m"><i>L</i><input id="nw" type="number" min="4" /></label><label class="f m"><i>A</i><input id="nh" type="number" min="4" /></label><label class="f m" style="grid-column:span 2"><i>Texto</i><input id="nsize" type="number" min="0.1" step="0.1" /></label></div>
@@ -154,23 +147,20 @@
           <div class="ibar sp"><button id="refpin" data-icon="pin" title="Fixar numa janela que não muda com o zoom" aria-label="Fixar na tela"></button><button id="refdel" data-icon="del" title="Excluir imagem" aria-label="Excluir imagem"></button></div>
         </div>
         <div id="r-use" hidden>
-          <div class="arow"><button id="reffit" data-icon="decal"><span class="tx"><b>Calcar no quadro</b><small>Encaixar atrás do quadro selecionado</small></span></button></div>
-          <div class="arow"><button id="refpix" data-icon="pixelate"><span class="tx"><b>Reduzir para pixels</b><small>Converter com a paleta do quadro</small></span></button></div>
+          <div class="arow"><button id="reffit" data-icon="decal"><span class="tx"><b>Pôr atrás do quadro</b></span></button></div>
+          <div class="arow"><button id="refpix" data-icon="pixelate"><span class="tx"><b>Reduzir para pixels</b></span></button></div>
           <details class="acc"><summary><span data-icon="frame"></span>Fatiar em quadros</summary>
-            <p class="hint">Um quadro por célula da grade.</p>
             <div class="row"><label class="f m"><i>L</i><input id="slw" type="number" value="16" min="1" /></label><label class="f m"><i>A</i><input id="slh" type="number" value="16" min="1" /></label></div>
             <button id="sltrim" class="tgl" data-icon="eye" aria-pressed="true" title="Ignorar células sem pixels">Pular células vazias</button>
             <div class="row" style="margin-top:8px"><button id="slgo" class="primary" data-icon="frame">Fatiar</button></div>
           </details>
           <details class="acc"><summary><span data-icon="pixelate"></span>Extrair paleta</summary>
-            <p class="hint">As cores mais usadas vão para Minha paleta.</p>
             <div class="row"><label class="f m"><i>Cores</i><input id="xn" type="number" value="16" min="2" max="64" /></label><button id="xgo" class="primary" data-icon="pixelate">Extrair</button></div>
           </details>
         </div>
       </section>
 
       <section id="s-refadd"><h4>Referências</h4>
-        <p class="hint">Também funciona arrastando o arquivo para a tela ou colando com Ctrl+V.</p>
         <div class="row"><button id="refload" data-icon="image">Abrir imagem</button><button id="refdemo">Exemplo</button></div>
         <div class="row"><button id="aseload" data-icon="upload">Importar .aseprite</button><button id="sheetload" data-icon="sheet" title="Cortar uma folha de sprites em quadros">Importar sprite sheet</button><input id="sheetfile" type="file" accept="image/*" hidden /><input id="asefile" type="file" accept=".aseprite,.ase" hidden /><input id="reffile" type="file" accept="image/*" hidden /></div>
       </section>
@@ -191,19 +181,19 @@
         </div>
       </section>
       <section id="s-animexp"><h4 id="aetitle">Animação</h4>
-        <p class="hint" id="aenote">Usa a ordem, o FPS e a tag da aba Animação.</p>
+        
         <div class="row"><label class="f"><i>Escala</i><select id="gifscale"><option value="auto">Auto</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label></div>
         <div class="row"><button id="gifout" class="primary" data-icon="download">Baixar GIF</button><button id="aseanim" data-icon="code" title="Exportar .aseprite">.aseprite</button></div>
         <div class="row"><button id="godotout" data-icon="code" title="Sprite sheet e SpriteFrames (.tres) para o Godot">Exportar para Godot</button></div>
       </section>
       <section id="s-export"><h4 id="etitle">Exportar</h4>
         <div id="fmtlist" class="fmtlist" role="radiogroup" aria-label="Formato"></div>
-        <div class="row" hidden><label class="f"><i>Formato</i><select id="efmt"><option value="png">PNG</option><option value="ase">Aseprite (.aseprite)</option><option value="sheet">Sprite sheet (PNG + JSON)</option><option value="svg">SVG</option><option value="godot">Godot (PNG + SpriteFrames)</option><option value="gpl">Paleta (.gpl)</option></select></label></div>
+        <div class="row" hidden><label class="f"><i>Formato</i><select id="efmt"><option value="png">PNG</option><option value="ase">Aseprite</option><option value="sheet">Sprite sheet</option><option value="svg">SVG</option><option value="godot">Godot</option><option value="gpl">Paleta</option></select></label></div>
         <p id="efmtnote" class="hint"></p>
         <div class="row" id="escalerow"><label class="f"><i>Escala</i><select id="escale"><option value="auto">Automática</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select></label></div>
         <p id="esize" class="hint"></p><p id="einfo" hidden translate="no"></p>
         <div id="sheetopts"><div class="row"><label class="f m"><i>Espaço entre quadros</i><input id="spad" type="number" value="0" min="0" max="64" /></label><label class="f m"><i>Colunas (0 = auto)</i><input id="scols" type="number" value="0" min="0" max="64" /></label></div>
-        <div class="checks"><label><input id="strim" type="checkbox" /> Cortar o espaço vazio de cada quadro</label></div></div>
+        <div class="checks"><label><input id="strim" type="checkbox" /> Aparar cada quadro</label></div></div>
         <div class="checks" id="ebgrow"><label><input id="ebg" type="checkbox" /> Incluir a cor de fundo</label><label id="eanimrow"><input id="eanim" type="checkbox" /> Quadros selecionados como animação</label></div>
         <div class="row" style="margin-top:8px"><button id="export" class="primary" data-icon="download">Baixar</button><button id="ecopy" data-icon="clip" title="Copiar a imagem" aria-label="Copiar a imagem"></button></div>
       </section>
