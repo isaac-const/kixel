@@ -29,7 +29,13 @@ const S = {
   sel: null as Frame | null, selRef: null as Ref | null, selCont: null as Cont | null, selNote: null as Note | null,
   lastSel: null as Frame | null, hover: null as { wx: number; wy: number } | null, spaceDown: false,
   opacity: 100, onionN: 1, brushImg: null as { w: number; h: number; data: Uint8Array } | null, shade: 'light' as 'light' | 'dark', dither: 0, tol: 0, color2: [26, 28, 44, 255] as number[], gradMode: 'dither' as 'dither' | 'bands', gradKind: 'linear' as 'linear' | 'radial', selMode: 'rect' as 'rect' | 'lasso' | 'wand', opt: { onionNext: false, tile: false, mirror: false, mirrorY: false, round: false, fillAll: false, pp: true, snap: true, fill: false, onion: false }, defaultPal: store.get('kixel-pal') || 'sweetie',
-  mine: (() => { try { const v = JSON.parse(store.get('kixel-mine') || 'null'); return Array.isArray(v) ? v as string[] : PALETTE.slice(0, 8) } catch { return PALETTE.slice(0, 8) } })()
+  mine: (() => { try { const v = JSON.parse(store.get('kixel-mine') || 'null'); return Array.isArray(v) ? v as string[] : PALETTE.slice(0, 8) } catch { return PALETTE.slice(0, 8) } })(),
+  recent: (() => { try { const v = JSON.parse(store.get('kixel-recent') || '[]'); return Array.isArray(v) ? (v as string[]).slice(0, 8) : [] } catch { return [] as string[] } })()
+}
+/** Guarda a cor usada no topo da lista de cores recentes (até 8). */
+function noteRecent() {
+  const h = hexOf(S.color); if (S.recent[0] === h) return
+  S.recent = [h, ...S.recent.filter(x => x !== h)].slice(0, 8); store.set('kixel-recent', JSON.stringify(S.recent)); ui.recentChanged()
 }
 const selSet = new Set<Frame>()
 let cam: Cam = { x: 0, y: 0, zoom: 12 }
@@ -316,6 +322,7 @@ function newStroke(f: Frame, erase: boolean): Stroke | null {
 function beginStroke(f: Frame, x: number, y: number, erase: boolean, shade = 0) {
   stroke = newStroke(f, erase)
   if (!stroke) { mode = 'ignore'; return }
+  if (!erase && !shade) noteRecent()
   if (shade) stroke.shade = shade
   strokeTo(stroke, x, y)
 }
@@ -333,6 +340,7 @@ function floodFill(f: Frame, x: number, y: number) {
   const s = newStroke(f, false); if (!s) return
   const buf = s.buf, o0 = (y * f.w + x) * 4, t = [buf[o0], buf[o0 + 1], buf[o0 + 2], buf[o0 + 3]], c = S.color
   if (t[0] === c[0] && t[1] === c[1] && t[2] === c[2] && t[3] === 255 && S.tol === 0) return
+  noteRecent()
   const same = (i: number) => near(buf, i, t, S.tol)
   if (S.opt.fillAll) {   // mesma cor em todo o quadro, mesmo sem encostar
     for (let yy = 0; yy < f.h; yy++) for (let xx = 0; xx < f.w; xx++) if (same((yy * f.w + xx) * 4)) setPx(s, xx, yy, c)
@@ -408,6 +416,34 @@ function duplicateSelection() {
   doc.push(addCmd(recs)); selectFrames(out); touch()
 }
 /** Muda posição e tamanho de um quadro, mantendo os pixels (de todas as camadas). */
+/** Caixa dos pixels visíveis do quadro (todas as camadas), em coordenadas locais. */
+function contentBox(f: Frame) {
+  let x0 = f.w, y0 = f.h, x1 = -1, y1 = -1
+  for (const b of f.layers ? f.layers.map(l => l.px) : [f.px])
+    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (b[(y * f.w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+}
+/** Corta a sobra transparente em volta do desenho. Quadros do mesmo tamanho usam a mesma caixa, para a animação não pular. */
+function trimFrames() {
+  const fr = [...selSet]; if (!fr.length) return
+  const same = fr.every(f => f.w === fr[0].w && f.h === fr[0].h)
+  const boxes = fr.map(contentBox)
+  let u: { x: number; y: number; w: number; h: number } | null = null
+  if (same) for (const b of boxes) if (b) {
+    if (!u) { u = b; continue }
+    const x = Math.min(u.x, b.x), y = Math.min(u.y, b.y)
+    u = { x, y, w: Math.max(u.x + u.w, b.x + b.w) - x, h: Math.max(u.y + u.h, b.y + b.h) - y }
+  }
+  let n = 0
+  fr.forEach((f, i) => {
+    const b = same ? u : boxes[i]
+    if (!b || (b.w === f.w && b.h === f.h)) return
+    reshapeFrame(f, f.x + b.x, f.y + b.y, b.w, b.h); n++
+  })
+  if (!boxes.some(Boolean)) toast(fr.length > 1 ? 'Os quadros estão vazios.' : 'O quadro está vazio.')
+  else if (!n) toast('Não há sobra para cortar.')
+  else { toast(n > 1 ? `Sobra cortada em ${n} quadros` : 'Sobra cortada'); invalidate(); ui.panels(true) }
+}
 function reshapeFrame(f: Frame, nx: number, ny: number, nw: number, nh: number) {
   nw = Math.max(1, Math.min(2048, Math.round(nw))); nh = Math.max(1, Math.min(2048, Math.round(nh)))
   if (nx === f.x && ny === f.y && nw === f.w && nh === f.h) return
@@ -1538,7 +1574,7 @@ function menuItems(wx: number, wy: number): MenuItem[] {
   }
   if (n) {
     add('Copiar', () => copyFrames(), 'Ctrl+C'); add('Colar aqui', () => pasteFrames({ x: Math.round(wx), y: Math.round(wy) }), 'Ctrl+V', !frameClip)
-    add('Duplicar', duplicateSelection, 'Ctrl+D'); sep()
+    add('Duplicar', duplicateSelection, 'Ctrl+D'); add('Cortar sobra', trimFrames); sep()
     add('Trazer para frente', () => reorder(true), 'Ctrl+]'); add('Enviar para trás', () => reorder(false), 'Ctrl+['); sep()
     add('Agrupar em contêiner', () => void groupSelection(), 'Ctrl+G'); add('Criar animação com estes quadros', createAnimation)
     if (fr.some(f => f.parent !== undefined)) add('Tirar do contêiner', removeFromContainer); sep()
@@ -1619,6 +1655,10 @@ ov.addEventListener('pointerdown', e => {
   const nh = free ? noteHitW(w.x, w.y) : null
   if (nh && !doc.hit(w.x, w.y)) { selectNote(nh); noteDrag = { n: nh, ox: nh.x, oy: nh.y, snap0: snap([], [], [], false, [nh]), moved: false }; mode = 'notemove'; invalidate(); ui.panels(true); return }
   const f = doc.hit(w.x, w.y)
+  if (e.altKey && e.button === 0 && ALT_PICK.has(S.tool)) {   // Alt + clique: conta-gotas rápido, sem trocar de ferramenta
+    if (f) { const p = localPx(f, w.x, w.y); pick(f, p.x, p.y) } else { const r = doc.hitRef(w.x, w.y); if (r) pickRef(r, w.x, w.y) }
+    mode = 'ignore'; invalidate(); return
+  }
   switch (S.tool) {
     case 'pencil': case 'eraser': case 'shade':
       if (f) {
@@ -1638,7 +1678,7 @@ ov.addEventListener('pointerdown', e => {
         selectFrame(f); const p = clampPx(f, localPx(f, w.x, w.y))
         stroke = newStroke(f, false)
         if (!stroke) { mode = 'ignore'; break }
-        shape = { kind: S.tool as 'line' | 'rect' | 'ellipse' | 'gradient', x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.shiftKey }; drawShape(); mode = 'shape'
+        noteRecent(); shape = { kind: S.tool as 'line' | 'rect' | 'ellipse' | 'gradient', x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.shiftKey }; drawShape(); mode = 'shape'
       } else mode = 'pan'
       break
     case 'marquee':
@@ -1690,6 +1730,7 @@ ov.addEventListener('pointerdown', e => {
 ov.addEventListener('pointermove', e => {
   const rc = ov.getBoundingClientRect(), sx = e.clientX - rc.left, sy = e.clientY - rc.top
   const wpos = s2w(sx, sy); S.hover = { wx: wpos.x, wy: wpos.y }
+  showCoord(wpos.x, wpos.y)
   if (pathT) { const p = clampPx(pathT.f, localPx(pathT.f, wpos.x, wpos.y)); if (p.x !== pathT.cur.x || p.y !== pathT.cur.y) { pathT.cur = p; pathPreview() } }
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: sx, y: sy })
   if (mode === 'gesture' && ptrs.size >= 2) {
@@ -1796,7 +1837,7 @@ const up = (e: PointerEvent) => {
   invalidate(); ui.syncZoom(); ui.panels(true)
 }
 ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up)
-ov.addEventListener('pointerleave', () => { if (!ptrs.size) { S.hover = null; invalidate() } })
+ov.addEventListener('pointerleave', () => { showCoord(NaN, NaN); if (!ptrs.size) { S.hover = null; invalidate() } })
 /** Menu do que está sob o ponto (clique direito no mouse, toque longo no celular). */
 function contextAt(clientX: number, clientY: number, touch = false) {
   const rc = ov.getBoundingClientRect(), sx = clientX - rc.left, sy = clientY - rc.top, w = s2w(sx, sy)
@@ -2067,6 +2108,14 @@ function drawOverlay() {
 
 // ================================================================ ferramentas, cor e interface (ui.ts)
 function toast(msg: string) { ui.toast(msg) }
+const ALT_PICK = new Set(['pencil', 'eraser', 'fill', 'line', 'rect', 'ellipse', 'gradient', 'poly', 'curve'])
+let coordTxt = ''
+/** Mostra a posição do pixel sob o cursor no quadro (como no Aseprite). */
+function showCoord(wx: number, wy: number) {
+  const f = doc.hit(wx, wy), p = f ? localPx(f, wx, wy) : null, t = p ? `${p.x}, ${p.y}` : ''
+  if (t === coordTxt) return
+  coordTxt = t; const el = document.getElementById('zcoord')!; el.textContent = t; el.hidden = !t
+}
 function setColor(c: number[]) { S.color = c; ui.colorChanged() }
 function setTool(t: string) { if (pathT && t !== S.tool) pathFinish(false); if (t !== 'marquee' && t !== 'gradient') psel = null; S.tool = t; ui.toolChanged(t) }
 
@@ -2137,7 +2186,7 @@ const ui = initUI({
   core: {
     invalidate, touch, syncSel, selFrames, selectFrame, selectFrames, selectRef, selectCont, clearSel, selectNote, snap, commitSnap, change,
     adjustColors, invertColors, outlineAuto, colorRamp, fname, cname, flyTo, focusFrame, fitRect, fitAll, stepZoom, snapZoom, getCam: () => cam, stageSize: () => ({ w: cssW, h: cssH }),
-    placeFrame, setLastPreset: (w: number, h: number) => { lastPreset = { w, h } }, deleteSelection, duplicateSelection, groupSelection, ungroup, fitContainer, reshapeFrame,
+    placeFrame, setLastPreset: (w: number, h: number) => { lastPreset = { w, h } }, deleteSelection, duplicateSelection, trimFrames, groupSelection, ungroup, fitContainer, reshapeFrame,
     openTimeline: (k: Cont) => timeline.open(k), setTag, tagAdd, layerSetProp, importSheet, layerAdd, layerDup, layerDel, layerMove, layerToggle, layerRename, layerSetActive, loadImage, demoImage, removeRef, traceFit, pixelateRef, pinRef,
     openContext, uploadCount: () => R.uploadCount, frameColors, recolorFrames, recolorBegin, recolorEnd, alignFrames, distributeFrames, layersState, layerOpacityLive, layerCommit, layerMergeDown, layerReorder, importAseprite, sliceSheet, importPaletteFile, extractPalette, extractFramePalette, newAnimation, setAnimOrder, setAnim, exportGodot, importProjectFile, newWorkspace: () => void createWorkspace(), goHome, renameWs, exportPng, exportAs, animFrames, exportGif, exportAseAnim, animAddFrame, animSame, saveProject, openProject, copyPng, exportScale, removeNote, NOTE_COLORS, setTool, setColor, toast, paletteById, paletteOf, boundsOf, spawn, runBench, perfInfo, w2s, hit: () => labelRects
   }

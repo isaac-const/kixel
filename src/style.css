@@ -508,3 +508,9 @@ details.acc2{padding:0}
 }
 @media (min-width:901px) and (max-width:1500px){#ctx{gap:4px;padding:5px}.cxs{padding-left:7px}}
 .hint:empty{display:none}
+/* recentes, coordenada do pixel e Cortar sobra */
+#recentrow{margin-top:10px}#recentrow>i{display:block;font-style:normal;color:var(--mut);font-size:12px;margin-bottom:5px}
+#zcoord{font:500 12px var(--f-num);color:var(--mut);padding:0 8px 0 4px;margin-right:2px;border-right:1px solid var(--line);white-space:nowrap;min-width:58px;text-align:center}
+#zcoord[hidden]{display:none}
+.fbtns #del{grid-column:1/-1}
+@media (max-width:900px){#zcoord{display:none}}

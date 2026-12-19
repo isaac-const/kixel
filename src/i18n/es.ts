@@ -692,5 +692,18 @@ export const ES: Record<string, string> = {
   "quadros": "cuadros",
   "{n} quadro adicionado à tag": "{n} cuadro añadido a la etiqueta",
   "{n} quadros adicionados à tag": "{n} cuadros añadidos a la etiqueta",
-  "Duração {n}": "Duración {n}"
+  "Duração {n}": "Duración {n}",
+  "Os quadros estão vazios.": "Los cuadros están vacíos.",
+  "O quadro está vazio.": "El cuadro está vacío.",
+  "Não há sobra para cortar.": "No hay sobrante que recortar.",
+  "Sobra cortada em {n} quadros": "Sobrante recortado en {n} cuadros",
+  "Sobra cortada": "Sobrante recortado",
+  "Cortar sobra": "Recortar",
+  "Cortar a sobra transparente em volta do desenho": "Recortar el espacio vacío alrededor del dibujo",
+  "Usadas agora há pouco": "Usados hace poco",
+  "Cores recentes": "Colores recientes",
+  "Pixel sob o cursor": "Píxel bajo el cursor",
+  "Pegar cor sem trocar de ferramenta": "Tomar un color sin cambiar de herramienta",
+  "Alt + clique": "Alt + clic",
+  "Recortar": "Recortar"
 }

@@ -58,6 +58,8 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 - Ctrl+C, Ctrl+X e Ctrl+V copiam, recortam e colam. "Usar a seleção como pincel" carimba com as cores dela.
 
 ### Cores
+- **Alt + clique:** pega a cor sob o cursor sem sair do lápis, borracha, balde ou formas.
+- **Cores recentes:** as 8 últimas cores usadas ficam abaixo da paleta.
 - **Ajustar cores:** matiz, saturação e brilho, inverter e contorno automático, na seleção ou no quadro todo.
 - **Cores do quadro:** lista as cores usadas, com hex, opacidade e quantos pixels usam. Mudar uma troca em todos os pixels.
 - **Rampa:** gera 7 tons da cor atual e guarda em "Minha paleta".
@@ -67,6 +69,8 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 ## Quadros, contêineres e camadas
 - **Lista de objetos (esquerda):** quadros, imagens de referência, notas e contêineres na mesma lista. Arraste para reordenar; solte no meio de um contêiner para colocar dentro. Olho oculta, cadeado trava, duplo clique renomeia. A ordem da lista decide quem aparece por cima.
 - **Quadros:** a ferramenta Quadro (F) abre uma lista de tamanhos (comuns, portáteis, consoles, computadores, ícones), aceita largura e altura livres ou arrastar na tela. Até 2048 × 2048. Alças nos 8 pontos redimensionam sem mexer nos pixels. Fundo sólido ou transparente (xadrez).
+- **Recortar:** corta a sobra transparente em volta do desenho, sem mexer nos pixels. Quadros do mesmo tamanho recortam juntos, para a animação não pular.
+- **Pixel sob o cursor:** a posição aparece ao lado do zoom.
 - **Seleção múltipla:** Shift + clique, ou arrastar uma área vazia. Mover, duplicar, apagar, exportar e agrupar valem para todos. Alinhar, distribuir e linhas-guia que grudam (Ctrl desliga).
 - **Contêineres (S, ou Ctrl+G):** arrastar o contêiner move tudo dentro. Ctrl+Shift+G desagrupa.
 - **Camadas do quadro:** nova, duplicar, subir, descer, ocultar, renomear, opacidade, mesclar com a de baixo, modo de mesclagem (multiplicar, tela, sobrepor, somar) e travar transparência.

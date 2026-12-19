@@ -54,7 +54,7 @@
       <button id="brushimgrow" class="tgl" data-icon="close" aria-pressed="false" hidden title="Voltar ao pincel normal">Pincel da seleção</button>
     </div>
     <div id="zoombox"><button id="zundo" class="zur" data-icon="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button><button id="zredo" class="zur" data-icon="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"></button><span class="zsep zur"></span>
-      <button id="zout" data-icon="zout" aria-label="Menos zoom"></button><span id="zlabel">100%</span><button id="zin" data-icon="zin" aria-label="Mais zoom"></button><button id="fit" data-icon="fit" title="Ver tudo (Shift+1)" aria-label="Ver tudo"></button>
+      <span id="zcoord" hidden translate="no" title="Pixel sob o cursor"></span><button id="zout" data-icon="zout" aria-label="Menos zoom"></button><span id="zlabel">100%</span><button id="zin" data-icon="zin" aria-label="Mais zoom"></button><button id="fit" data-icon="fit" title="Ver tudo (Shift+1)" aria-label="Ver tudo"></button>
     </div>
     <div id="mtop"><button data-sheet="left" data-icon="frames">Objetos</button><button data-sheet="right" data-icon="panel">Painel</button></div>
     <nav id="tools" aria-label="Ferramentas"></nav>
@@ -81,6 +81,7 @@
       <section id="s-color"><h4 id="ctitle">Cor</h4>
         <div class="row"><select id="palsel" aria-label="Paleta"></select><button id="palimport" title="Importar paleta (.gpl, .hex, .pal, .txt)" aria-label="Importar paleta" data-icon="upload"></button><input id="palfile" type="file" accept=".gpl,.hex,.pal,.txt,text/plain" hidden /><button id="palramp" data-icon="blend" aria-label="Gerar rampa de tons" title="Gerar tons: 7 variações da cor atual, de sombra a luz"></button><button id="palframe" data-icon="pixelate" aria-label="Paleta do desenho" title="Pegar as cores do desenho para Minha paleta"></button><button id="paladd" title="Guardar a cor atual em Minha paleta" aria-label="Guardar a cor atual em Minha paleta" data-icon="plus"></button></div>
         <div id="palette" class="pal" aria-label="Cores da paleta"></div>
+        <div id="recentrow" hidden><i>Usadas agora há pouco</i><div id="recent" class="pal" aria-label="Cores recentes"></div></div>
         <div class="row cur"><button id="cpick" class="swbtn" aria-label="Seletor de cor" title="Abrir o seletor de cor"></button><label class="f m"><i>#</i><input id="hex" value="ef7d57" maxlength="7" spellcheck="false" /></label></div>
         <p id="palnote" hidden></p>
       </section>
@@ -98,7 +99,7 @@
         <label class="f"><i>Nome</i><input id="fname" spellcheck="false" /></label>
         <div class="g4"><label class="f m"><i>X</i><input id="px" type="number" step="1" /></label><label class="f m"><i>Y</i><input id="py" type="number" step="1" /></label><label class="f m"><i>L</i><input id="pw" type="number" min="1" max="2048" /></label><label class="f m"><i>A</i><input id="ph" type="number" min="1" max="2048" /></label></div>
         <label class="f" id="durrow" hidden><i>Duração (ms)</i><input id="fdur" type="number" min="10" step="10" placeholder="padrão" /></label>
-        <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
+        <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="trim" data-icon="crop" title="Cortar a sobra transparente em volta do desenho">Recortar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
       </section>
 
       <section id="s-layers"><h4>Camadas do quadro</h4>

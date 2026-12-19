@@ -692,5 +692,18 @@ export const EN: Record<string, string> = {
   "quadros": "frames",
   "{n} quadro adicionado à tag": "{n} frame added to the tag",
   "{n} quadros adicionados à tag": "{n} frames added to the tag",
-  "Duração {n}": "Duration {n}"
+  "Duração {n}": "Duration {n}",
+  "Os quadros estão vazios.": "The frames are empty.",
+  "O quadro está vazio.": "The frame is empty.",
+  "Não há sobra para cortar.": "Nothing to trim.",
+  "Sobra cortada em {n} quadros": "Trimmed {n} frames",
+  "Sobra cortada": "Trimmed",
+  "Cortar sobra": "Trim",
+  "Cortar a sobra transparente em volta do desenho": "Trim the empty space around the drawing",
+  "Usadas agora há pouco": "Recently used",
+  "Cores recentes": "Recent colors",
+  "Pixel sob o cursor": "Pixel under the cursor",
+  "Pegar cor sem trocar de ferramenta": "Pick a color without switching tools",
+  "Alt + clique": "Alt + click",
+  "Recortar": "Trim"
 }

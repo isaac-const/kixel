@@ -11,7 +11,7 @@ export type UI = {
   showMenu(x: number, y: number, items: MenuItem[], anchor?: HTMLElement, touch?: boolean): void; openExport(): void
   init(): void; panels(force?: boolean): void; sheet(n: 'left' | 'right' | null): void; closeRename(): void; syncZoom(): void
   toolCursor(t: string): string; renameOnStage(k: 'f' | 'c' | 'r', id: number, x: number, y: number, w: number): void; renameSelected(): void; editNote(id: number): void; editingNote(): number
-  ctxSync(): void; toast(m: string): void; colorChanged(): void; toolChanged(t: string): void
+  ctxSync(): void; toast(m: string): void; colorChanged(): void; recentChanged(): void; toolChanged(t: string): void
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -24,7 +24,7 @@ const TOOLS: [string, string, string, string][] = [
 const DRAW = ['pencil', 'eraser', 'shade', 'fill', 'picker', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient']
 const HELP: [string, [string, string][]][] = [
   ['Ferramentas', [['Selecionar', 'V'], ['Mão (ou segure Espaço)', 'H'], ['Lápis', 'B'], ['Borracha', 'E'], ['Balde', 'G'], ['Conta-gotas', 'I'], ['Linha', 'L'], ['Retângulo', 'U'], ['Elipse', 'O'], ['Polígono', 'P'], ['Curva', 'C'], ['Degradê', 'R'], ['Seleção de pixels', 'M'], ['Laço', 'Q'], ['Varinha mágica', 'W'], ['Quadro', 'F'], ['Contêiner', 'S'], ['Animação', 'A'], ['Nota', 'T']]],
-  ['Desenho', [['Pincel menor / maior', '[  ]'], ['Espelho horizontal', 'X'], ['Espelho vertical', 'Y'], ['Cor da paleta', '1 a 0'], ['Travar ângulo, quadrado, círculo', 'Shift'], ['Apagar com o botão direito', 'Lápis / Borracha']]],
+  ['Desenho', [['Pincel menor / maior', '[  ]'], ['Espelho horizontal', 'X'], ['Espelho vertical', 'Y'], ['Cor da paleta', '1 a 0'], ['Pegar cor sem trocar de ferramenta', 'Alt + clique'], ['Travar ângulo, quadrado, círculo', 'Shift'], ['Apagar com o botão direito', 'Lápis / Borracha']]],
   ['Quadros e seleção', [['Selecionar vários', 'Shift + clique'], ['Selecionar tudo', 'Ctrl+A'], ['Agrupar em contêiner', 'Ctrl+G'], ['Desagrupar', 'Ctrl+Shift+G'], ['Duplicar', 'Ctrl+D'], ['Copiar / Colar', 'Ctrl+C / V'], ['Renomear', 'F2'], ['Excluir', 'Delete'], ['Mover 1 pixel', 'Setas'], ['Sem grudar nas guias', 'Ctrl ao arrastar']]],
   ['Cores',[['Sombra: clarear / escurecer','D / Alt'],['Pontilhado','Barra de cima'],['Contorno, ajustar cores','Aba Quadro']]],
   ['Seleção de pixels (M)', [['Esticar ou amassar', 'Arraste as alças'], ['Manter a proporção', 'Shift + alça'], ['Mover a seleção', 'Arrastar / setas'], ['Arrastar uma cópia', 'Alt + arrastar'], ['Espelhar horizontal / vertical', 'Shift+H / V'], ['Girar 90°', 'Shift+R'], ['Selecionar tudo / desmarcar', 'Ctrl+A / Ctrl+D'], ['Inverter a seleção', 'Ctrl+Shift+I'], ['Laço, varinha mágica', 'Q, W'], ['Girar em ângulo', 'Menu do botão direito'], ['Somar à seleção', 'Shift + clique']]],
@@ -135,7 +135,13 @@ export function initUI(c: any): UI {
   }
   function colorChanged() {
     const h = hexOf(S.color); $('cpick').style.background = h; setVal('hex', h.slice(1))
-    for (const pal of pals) for (const b of pal.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.hex === h)
+    for (const pal of [...pals, $('recent')]) for (const b of pal.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.hex === h)
+  }
+  /** Cores usadas por último, para voltar a elas sem procurar na paleta. */
+  function recentChanged() {
+    const box = $('recent'); box.replaceChildren(); $('recentrow').hidden = !S.recent.length
+    for (const h of S.recent) { const b = document.createElement('button'); b.style.background = h; b.dataset.hex = h; b.title = h; b.setAttribute('aria-label', 'Cor ' + h); b.onclick = () => core.setColor(hex2rgba(h)); box.appendChild(b) }
+    colorChanged()
   }
   palsel.onchange = () => {
     const id = palsel.value, targets: Frame[] = frameList().length ? frameList() : (curFrame() ? [curFrame()!] : [])
@@ -253,6 +259,7 @@ export function initUI(c: any): UI {
   const sizeFrame = () => { const f = single(); if (!f) return; const w = Math.round(Number(val('pw').value)), h = Math.round(Number(val('ph').value)); if (w >= 1 && h >= 1) core.reshapeFrame(f, f.x, f.y, w, h) }
   val('pw').onchange = sizeFrame; val('ph').onchange = sizeFrame
   $('dup').onclick = () => core.duplicateSelection()
+  $('trim').onclick = () => core.trimFrames()
   $('del').onclick = () => core.deleteSelection()
   $('group').onclick = () => core.groupSelection()
   // fundo
@@ -763,5 +770,5 @@ export function initUI(c: any): UI {
     $('stats').innerHTML = `<b>${info.idle ? 'ocioso' : info.fps + ' fps'}</b> · render ${info.cpuMs.toFixed(1)} ms · quadros ${doc.frames.size.toLocaleString(locale())} · visíveis ${info.visible.toLocaleString(locale())} · chamadas ${info.calls} · zoom ${Math.round(info.zoom * 100)}%<br><span class="dim" translate="no">${info.gpu}</span>`
   }
 
-  return { setWsName, saved, toggleHelp, showMenu, openExport, editNote, editingNote, init() { hydrateIcons(); ctxSync(); renderPalette(); toolChanged(S.tool); panels(true) }, panels, sheet, closeRename, syncZoom, toolCursor, renameOnStage, renameSelected, ctxSync, toast, colorChanged, toolChanged }
+  return { setWsName, saved, toggleHelp, showMenu, openExport, editNote, editingNote, init() { hydrateIcons(); ctxSync(); renderPalette(); recentChanged(); toolChanged(S.tool); panels(true) }, panels, sheet, closeRename, syncZoom, toolCursor, renameOnStage, renameSelected, ctxSync, toast, colorChanged, recentChanged, toolChanged }
 }
