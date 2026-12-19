@@ -120,10 +120,20 @@ function stepZoom(sx: number, sy: number, dir: 1 | -1) {
 }
 const snapZoom = () => { if (S.opt.snap && cam.zoom >= 1) zoomAt(cssW / 2, cssH / 2, Math.max(1, Math.round(cam.zoom))) }
 function flyTo(x: number, y: number, zoom: number, ms = 350) { anim = { from: { ...cam }, to: { x, y, zoom: clampZoom(zoom) }, t0: performance.now(), ms } }
+// área livre da tela: desconta as barras flutuantes de cima e de baixo, para o desenho não ficar escondido atrás delas
+function safeArea() {
+  const st = $('stage').getBoundingClientRect(); let t = 0, b = 0
+  for (const id of ['ctx', 'zoombox', 'mtop']) { const e = document.getElementById(id); if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) t = Math.max(t, r.bottom - st.top) } }
+  for (const id of ['tools', 'palette2']) { const e = document.getElementById(id); if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) b = Math.max(b, st.bottom - r.top) } }
+  t = Math.min(t, cssH * 0.3); b = Math.min(b, cssH * 0.3)
+  return { t, b }
+}
 function fitRect(b: { x: number; y: number; w: number; h: number }, pad = 0.9, animate = true) {
-  const z = Math.min(cssW / b.w, cssH / b.h) * pad
-  const nz = S.opt.snap && z >= 1 ? Math.max(1, Math.floor(z)) : z
-  if (animate) flyTo(b.x + b.w / 2, b.y + b.h / 2, nz); else { anim = null; cam = { x: b.x + b.w / 2, y: b.y + b.h / 2, zoom: clampZoom(nz) }; invalidate() }
+  const sa = safeArea(), h = Math.max(1, cssH - sa.t - sa.b)
+  const z = Math.min(cssW / b.w, h / b.h) * pad
+  const nz = clampZoom(S.opt.snap && z >= 1 ? Math.max(1, Math.floor(z)) : z)
+  const cy = b.y + b.h / 2 - (sa.t - sa.b) / 2 / nz
+  if (animate) flyTo(b.x + b.w / 2, cy, nz); else { anim = null; cam = { x: b.x + b.w / 2, y: cy, zoom: nz }; invalidate() }
 }
 const fitAll = (animate = true) => { const b = doc.bounds(); if (b) fitRect(boundsOf([b, ...doc.conts.values()]), 0.85, animate) }
 const focusFrame = (f: { x: number; y: number; w: number; h: number }) => flyTo(f.x + f.w / 2, f.y + f.h / 2, Math.max(8, (Math.min(cssW, cssH) * 0.7) / Math.max(f.w, f.h)))
