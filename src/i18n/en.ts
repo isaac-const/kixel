@@ -705,5 +705,8 @@ export const EN: Record<string, string> = {
   "Pixel sob o cursor": "Pixel under the cursor",
   "Pegar cor sem trocar de ferramenta": "Pick a color without switching tools",
   "Alt + clique": "Alt + click",
-  "Recortar": "Trim"
+  "Recortar": "Trim",
+  "salvo neste computador": "saved on this computer",
+  "Salva sozinho no computador": "Saves on its own on this computer",
+  "Cada espaço é uma tela infinita, salva neste computador. Para levar a outro lugar, baixe o .kixel pelo menu.": "Each space is an infinite canvas saved on this computer. To move it elsewhere, download the .kixel from the menu."
 }

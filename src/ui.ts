@@ -30,7 +30,7 @@ const HELP: [string, [string, string][]][] = [
   ['Seleção de pixels (M)', [['Esticar ou amassar', 'Arraste as alças'], ['Manter a proporção', 'Shift + alça'], ['Mover a seleção', 'Arrastar / setas'], ['Arrastar uma cópia', 'Alt + arrastar'], ['Espelhar horizontal / vertical', 'Shift+H / V'], ['Girar 90°', 'Shift+R'], ['Selecionar tudo / desmarcar', 'Ctrl+A / Ctrl+D'], ['Inverter a seleção', 'Ctrl+Shift+I'], ['Laço, varinha mágica', 'Q, W'], ['Girar em ângulo', 'Menu do botão direito'], ['Somar à seleção', 'Shift + clique']]],
   ['Ordem e forma', [['Trazer para frente', 'Ctrl+]'], ['Enviar para trás', 'Ctrl+['], ['Espelhar horizontal / vertical', 'Shift+H / V'], ['Girar 90°', 'Shift+R'], ['Ocultar', 'Ctrl+Shift+H'], ['Bloquear imagem', 'Ctrl+Shift+L']]],
   ['Tela', [['Ver tudo', 'Shift+1'], ['Ir até o quadro', 'Shift+2'], ['Zoom', 'Roda do mouse'], ['Mover a tela', 'Botão do meio / Espaço'], ['Menu do que está sob o cursor', 'Botão direito']]],
-  ['Arquivo', [['Desfazer / Refazer', 'Ctrl+Z / Ctrl+Shift+Z'], ['Salvar projeto', 'Ctrl+S'], ['Abrir projeto', 'Ctrl+O'], ['Salva sozinho no navegador', 'a cada poucos segundos'], ['Esta ajuda', '?']]]
+  ['Arquivo', [['Desfazer / Refazer', 'Ctrl+Z / Ctrl+Shift+Z'], ['Salvar projeto', 'Ctrl+S'], ['Abrir projeto', 'Ctrl+O'], [location.protocol === 'app:' ? 'Salva sozinho no computador' : 'Salva sozinho no navegador', 'a cada poucos segundos'], ['Esta ajuda', '?']]]
 ]
 const MAXROWS = 250
 

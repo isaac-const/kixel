@@ -2257,10 +2257,13 @@ function renameWs(name: string) {
   name = name.trim() || tr('Sem título'); ui.setWsName(name)
   if (wsMeta) { wsMeta = { ...wsMeta, name }; void W.putMeta(wsMeta) }
 }
+/** O app de computador chama isto ao abrir um .kixel com duplo clique. */
+;(window as any).kixelOpenFile = (f: File) => importProjectFile(f)
 async function importProjectFile(f: File) {
-  try { await parseProject(f) } catch (e) { toast('Não consegui abrir: ' + (e as Error).message); return }
+  let n = 0
+  try { n = (await parseProject(f)).frames.length } catch (e) { toast('Não consegui abrir: ' + (e as Error).message); return }
   const now = Date.now(), id = W.newId()
-  await W.putWs({ id, name: f.name.replace(/\.[^.]+$/, ''), created: now, updated: now, frames: 0 }, f); location.hash = '#/w/' + id
+  await W.putWs({ id, name: f.name.replace(/\.[^.]+$/, ''), created: now, updated: now, frames: n }, f); location.hash = '#/w/' + id
 }
 const players = initPlayers({ doc, stage: $('stage'), animFrames: playFrames, effLoop, tagOf, setTag, setLoop, openTimeline: (k: Cont) => timeline.open(k), cname, w2s, stageSize: () => ({ w: cssW, h: cssH }), zoom: () => cam.zoom, uploads: () => R.uploadCount, touch, hex2rgba, reorder: setAnimOrder, pick: f => selectFrame(f), setDur: (f, ms) => change([f], [], [], () => { f.dur = ms }) })
 const timeline = initTimeline({
@@ -2291,6 +2294,7 @@ function makeStarter() {
   R.upload(doc, f); doc.clearHistory()
 }
 makeStarter()
+if (location.protocol === 'app:') $('savestat').textContent = 'salvo neste computador'   // app de computador (desktop/)
 setTool('pencil'); ui.init(); initI18n()
 cam = { x: 0, y: 0, zoom: Math.max(1, Math.floor(Math.min(cssW, cssH) / 24)) }
 ;(window as any).__app = { get psel() { return psel }, R, doc, get cam() { return cam }, spawn, fitAll, newFrame, setTool, demoImage, selSet, S, ui, createContainer, groupSelection, reshapeFrame, layerAdd, selectFrame, selectFrames, selectRef, selectNote, selectCont, loadImage, addImage, runBench }

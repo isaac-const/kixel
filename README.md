@@ -11,6 +11,13 @@ npm run dev          # http://localhost:5190 (e na rede local)
 npm run build        # tsc + vite build
 ```
 
+### No computador (Linux)
+```bash
+./desktop/instalar.sh      # gera o build e instala só para o seu usuário, sem sudo
+./desktop/desinstalar.sh   # tira o app (os desenhos ficam em ~/.config/Kixel; --tudo apaga também)
+```
+Usa o Electron do sistema (no Arch, `electron43`). Aparece no menu de apps como Kixel, abre `.kixel` com duplo clique e os espaços ficam salvos no computador. Pelo terminal: `kixel` abre o app e `kixel-cli` é a linha de comando.
+
 ### No celular Android, pelo cabo
 ```bash
 adb reverse tcp:5190 tcp:5190

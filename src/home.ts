@@ -31,7 +31,7 @@ export function initHome(h: HomeHooks) {
       </div></header>
     <main>
       <h2>Seus espaços de trabalho</h2>
-      <p class="sub">Cada espaço é uma tela infinita, salva neste navegador. Para levar a outro lugar, baixe o .kixel pelo menu.</p>
+      <p class="sub">${location.protocol === 'app:' ? 'Cada espaço é uma tela infinita, salva neste computador. Para levar a outro lugar, baixe o .kixel pelo menu.' : 'Cada espaço é uma tela infinita, salva neste navegador. Para levar a outro lugar, baixe o .kixel pelo menu.'}</p>
       <div id="wsgrid" role="list"></div>
     </main>`
   const grid = root.querySelector('#wsgrid') as HTMLElement
