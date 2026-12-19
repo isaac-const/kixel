@@ -446,3 +446,8 @@ details.acc>summary{min-height:38px}details.acc>summary span[data-icon]{display:
 .tr.on .e{color:#c6cbd9}
 /* telas de toque: atalhos de teclado não aparecem no menu (não servem e deixam o menu largo) */
 @media (pointer:coarse){.cmenu kbd,.toolmenu kbd{display:none}.toolmenu{min-width:170px}}
+/* revisão 19/12: textos na fonte da interface; números continuam em mono */
+.hd small,#cname,#rname,.f select{font-family:var(--f-ui)}
+.slide input{min-width:0}
+#s-adjust .row{display:grid;grid-template-columns:1fr 1fr}#s-adjust #adjgo{grid-column:1/-1}
+.fbtns{margin-top:8px}.fbtns button{min-height:34px}

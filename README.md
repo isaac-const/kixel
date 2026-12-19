@@ -16,7 +16,7 @@ npm run build        # tsc + vite build
 adb reverse tcp:5190 tcp:5190
 adb shell am start -a android.intent.action.VIEW -d "http://localhost:5190/?auto=5000&s=10"
 ```
-O resultado do teste automático é gravado em `bench.log`. Outros valores de `auto`: 1000, 20000.
+O resultado do teste automático é gravado em `bench.log`. Outros valores de `auto`: 1000, 20000. O painel "Medir desempenho" só aparece com `?perf` na URL.
 
 ## Controles
 | Ação | Mouse e teclado | Toque |
@@ -65,7 +65,7 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 - **Paletas:** cada quadro guarda a sua. Sweetie 16, Game Boy, Game Boy Pocket, NES, Master System, GBA, PICO-8, Commodore 64, ZX Spectrum, EGA, CGA e "Minha paleta". Dados em `src/data.ts`. Importa `.gpl`, `.hex`, `.pal` e `.txt`, e extrai a paleta de uma imagem ou do desenho (botão no painel Cor).
 
 ## Quadros, contêineres e camadas
-- **Árvore de camadas única (esquerda):** quadros, imagens de referência, notas e contêineres na mesma lista. Arraste para reordenar; solte no meio de um contêiner para colocar dentro. Olho oculta, cadeado trava, duplo clique renomeia. A ordem da lista decide quem aparece por cima.
+- **Lista de objetos (esquerda):** quadros, imagens de referência, notas e contêineres na mesma lista. Arraste para reordenar; solte no meio de um contêiner para colocar dentro. Olho oculta, cadeado trava, duplo clique renomeia. A ordem da lista decide quem aparece por cima.
 - **Quadros:** a ferramenta Quadro (F) abre uma lista de tamanhos (comuns, portáteis, consoles, computadores, ícones), aceita largura e altura livres ou arrastar na tela. Até 2048 × 2048. Alças nos 8 pontos redimensionam sem mexer nos pixels. Fundo sólido ou transparente (xadrez).
 - **Seleção múltipla:** Shift + clique, ou arrastar uma área vazia. Mover, duplicar, apagar, exportar e agrupar valem para todos. Alinhar, distribuir e linhas-guia que grudam (Ctrl desliga).
 - **Contêineres (S, ou Ctrl+G):** arrastar o contêiner move tudo dentro. Ctrl+Shift+G desagrupa.
@@ -93,7 +93,7 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 - **Português, inglês e espanhol:** o idioma segue o do navegador e muda na hora pelo menu do logo ou pela tela inicial. O texto-fonte do código é o português; `src/i18n.ts` traduz na tela usando `src/i18n/en.ts` e `src/i18n/es.ts`. Chaves com `{nome}` casam com trechos variáveis. Para achar o que falta traduzir, abra o app com `?probe=1`: cada texto sem tradução é gravado em `i18n-missing.log` (só no servidor de desenvolvimento).
 
 ## Interface
-Layout de estúdio: árvore de camadas à esquerda, painel contextual (muda conforme o que está selecionado) à direita, ferramentas flutuantes embaixo e barra de contexto no topo. Em telas até 900 px vira o layout de ilhas: paleta e ferramentas embaixo, painéis em gavetas (botões "Camadas" e "Painel"). No celular, o player começa compacto (▾ mostra o resto) e o toque longo abre o menu do que está sob o dedo. O painel "Desempenho" (estresse e teste de 10 s) fica recolhido na direita.
+Layout de estúdio: lista de objetos à esquerda, painel contextual (muda conforme o que está selecionado) à direita, ferramentas flutuantes embaixo e barra de contexto no topo. Em telas até 900 px vira o layout de ilhas: paleta e ferramentas embaixo, painéis em gavetas (botões "Camadas" e "Painel"). No celular, o player começa compacto (▾ mostra o resto) e o toque longo abre o menu do que está sob o dedo. O painel "Desempenho" (estresse e teste de 10 s) fica recolhido na direita.
 
 Visual limpo, cantos suaves e cinzas frios, com destaque verde-menta `#4de3b5`. Fonte Geist (texto) e Geist Mono (números), ícones Lucide.
 

@@ -20,8 +20,8 @@
       <input id="wsname" class="wsname" value="Sem título" maxlength="60" spellcheck="false" aria-label="Nome do espaço de trabalho" />
       <div class="hrow"><small id="savestat">salvo neste navegador</small></div>
     </div>
-    <div class="lhead"><h4>Camadas <span id="lcount"></span></h4><div class="lbtns"><button id="addnote" data-icon="note" title="Nova nota (T)" aria-label="Nova nota"></button><button id="addanim" data-icon="film" title="Nova animação (A): arraste sobre os quadros, ou selecione quadros antes" aria-label="Nova animação"></button><button id="addcont" data-icon="folder" title="Novo contêiner (S)" aria-label="Novo contêiner"></button><input id="projfile" type="file" accept=".kixel,application/octet-stream,application/json" hidden /></div></div>
-    <div id="tree" class="list" role="tree" aria-label="Camadas do documento"></div>
+    <div class="lhead"><h4>Objetos <span id="lcount"></span></h4><div class="lbtns"><button id="addnote" data-icon="note" title="Nova nota (T)" aria-label="Nova nota"></button><button id="addanim" data-icon="film" title="Nova animação (A): arraste sobre os quadros, ou selecione quadros antes" aria-label="Nova animação"></button><button id="addcont" data-icon="folder" title="Novo contêiner (S)" aria-label="Novo contêiner"></button><input id="projfile" type="file" accept=".kixel,application/octet-stream,application/json" hidden /></div></div>
+    <div id="tree" class="list" role="tree" aria-label="Objetos do documento"></div>
   </aside>
 
   <main id="stage">
@@ -39,7 +39,7 @@
     <div id="zoombox">
       <button id="zout" data-icon="zout" aria-label="Menos zoom"></button><span id="zlabel">100%</span><button id="zin" data-icon="zin" aria-label="Mais zoom"></button><button id="fit" data-icon="fit" title="Ver tudo (Shift+1)" aria-label="Ver tudo"></button>
     </div>
-    <div id="mtop"><button data-sheet="left" data-icon="frames">Camadas</button><button data-sheet="right" data-icon="panel">Painel</button></div>
+    <div id="mtop"><button data-sheet="left" data-icon="frames">Objetos</button><button data-sheet="right" data-icon="panel">Painel</button></div>
     <nav id="tools" aria-label="Ferramentas"></nav>
     <div id="palette2" class="pal" aria-label="Paleta"></div>
     <div id="empty" hidden><b>Tela vazia</b><span>Aperte <kbd translate="no">F</kbd> e arraste na tela para criar um quadro, ou escolha um tamanho pronto.</span><button id="emptygo" class="primary" data-icon="frame">Criar quadro</button></div>
@@ -68,7 +68,7 @@
         <label class="f"><i>Nome</i><input id="fname" spellcheck="false" /></label>
         <div class="g4"><label class="f m"><i>X</i><input id="px" type="number" step="1" /></label><label class="f m"><i>Y</i><input id="py" type="number" step="1" /></label><label class="f m"><i>L</i><input id="pw" type="number" min="1" max="2048" /></label><label class="f m"><i>A</i><input id="ph" type="number" min="1" max="2048" /></label></div>
         <label class="f" id="durrow" hidden><i>Duração no GIF (ms)</i><input id="fdur" type="number" min="10" step="10" placeholder="padrão" /></label>
-        <div class="ibar"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)" aria-label="Duplicar"></button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)" aria-label="Agrupar"></button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados" aria-label="Criar animação"></button><button id="del" data-icon="del" title="Excluir (Delete)" aria-label="Excluir"></button></div>
+        <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
       </section>
 
       <section id="s-cont"><h4>Contêiner</h4>
