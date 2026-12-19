@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "bin": { "kixel": "cli/kixel.mjs" },
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",

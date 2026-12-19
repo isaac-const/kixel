@@ -113,6 +113,18 @@ PW_CORE=/caminho/playwright-core/index.mjs node vitrine/gravacao/prints.mjs     
 ```
 Regrave sempre que a interface mudar, para a página não mostrar um app que não existe mais.
 
+## Linha de comando
+`cli/kixel.mjs` cria e edita projetos `.kixel` sem abrir o editor, para scripts ou uma IA desenharem. Só precisa de Node 18 ou mais novo.
+
+```sh
+node cli/kixel.mjs new heroi.kixel --w 16 --h 16 --name Parado
+node cli/kixel.mjs draw heroi.kixel Parado grade.txt   # uma linha de texto por fileira, 0 a f = Sweetie 16
+node cli/kixel.mjs show heroi.kixel Parado             # devolve a grade, para conferir
+node cli/kixel.mjs png heroi.kixel Parado heroi.png --scale 8
+```
+
+Também tem `add`, `pixel`, `line`, `rect`, `fill`, `anim` e `sheet`. `node cli/kixel.mjs help` lista tudo.
+
 ## Como é por dentro
 - Núcleo em TypeScript puro (`doc.ts`): quadros, atlas, índice espacial, histórico.
 - Renderização em WebGL2 (`gl.ts`): os quadros de uma página saem em **uma** chamada de desenho; contorno e xadrez no shader.
