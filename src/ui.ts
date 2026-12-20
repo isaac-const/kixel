@@ -433,6 +433,7 @@ export function initUI(c: any): UI {
       const cp = document.createElement('button'); cp.className = 'swbtn'; cp.style.background = hex6(cur); cp.setAttribute('aria-label', 'Cor'); cp.title = 'Abrir o seletor de cor'
       const hx = document.createElement('input'); hx.className = 'hx'; hx.value = hex6(cur).slice(1); hx.maxLength = 7; hx.spellcheck = false; hx.setAttribute('aria-label', 'Hex')
       const al = document.createElement('input'); al.className = 'al'; al.type = 'number'; al.min = '0'; al.max = '100'; al.value = String(Math.round(((cur & 255) / 255) * 100)); al.setAttribute('aria-label', 'Opacidade em %')
+      const alw = document.createElement('label'); alw.className = 'alw'; const pct = document.createElement('i'); pct.textContent = '%'; pct.translate = false; alw.append(al, pct)
       const n = document.createElement('small'); n.textContent = row.n.toLocaleString(locale()) + ' px'; n.title = 'Quantidade de pixels com esta cor'
       const apply = (to: number, live: boolean) => {
         if (to === cur) return
@@ -447,7 +448,7 @@ export function initUI(c: any): UI {
         onCommit: (h, a) => { apply(rgbaOf(h, a), true); if (selToken) { core.recolorEnd(selToken); selToken = null } selKey = ''; panels(true) } })
       hx.onchange = () => { const v = '#' + hx.value.replace('#', '').trim(); if (/^#[0-9a-fA-F]{6}$/.test(v)) apply(rgbaOf(v.toLowerCase(), cur & 255), false); else hx.value = hex6(cur).slice(1) }
       al.onchange = () => { const pct = Math.max(0, Math.min(100, Number(al.value) || 0)); apply(rgbaOf(hex6(cur), Math.round((pct / 100) * 255)), false) }
-      el.append(cp, hx, al, n); box.append(el)
+      el.append(cp, hx, alw, n); box.append(el)
     }
     if (rows.length > 24) { const m = document.createElement('p'); m.className = 'hint'; m.textContent = `+ ${rows.length - 24} cores menos usadas`; box.append(m) }
   }
