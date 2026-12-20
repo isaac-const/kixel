@@ -10,7 +10,7 @@ export type PlayerCtx = {
   effLoop(c: Cont): 'pingpong' | 'reverse' | undefined; tagOf(c: Cont): Tag | undefined; setTag(c: Cont, id: number | undefined): void; setLoop(c: Cont, m: 'pingpong' | 'reverse' | undefined): void; openTimeline(c: Cont): void
   w2s(x: number, y: number): { x: number; y: number }; stageSize(): { w: number; h: number }; zoom(): number
   uploads(): number; touch(): void; hex2rgba(h: string): number[]
-  reorder(k: Cont, ids: number[] | undefined): void; pick(f: Frame): void; setDur(f: Frame, ms: number | undefined): void
+  reorder(k: Cont, ids: number[] | undefined): void; gif(k: Cont): void; pick(f: Frame): void; setDur(f: Frame, ms: number | undefined): void
 }
 const clampSpeed = (v: number) => Math.max(0.1, Math.min(10, Math.round(v * 100) / 100))
 type P = { el: HTMLElement; cv: HTMLCanvasElement; view: HTMLElement; film: HTMLElement; title: HTMLElement; count: HTMLElement; play: HTMLElement; spd: HTMLInputElement; durIn: HTMLInputElement; durLbl: HTMLElement; mode: HTMLElement; fps: HTMLInputElement; none: HTMLElement; idx: number; t: number; key: string; fkey: string; tkey: string; w: number; h: number; pos: string; dragId: number; sizeKey: string; vh: number; dir: number; tagKey?: string; loopBtn?: HTMLElement; loops?: [string, string, string][] }
@@ -46,6 +46,7 @@ export function initPlayers(c: PlayerCtx) {
         <button class="play" title="Tocar ou pausar" aria-label="Tocar ou pausar"></button>
         <button class="next" title="Próximo quadro" aria-label="Próximo quadro">${icon('skipf')}</button>
         <button class="loopm" title="" aria-label="Modo de reprodução"></button>
+        <button class="gif" title="Baixar GIF" aria-label="Baixar GIF">GIF</button>
         <label class="fp" title="Quadros por segundo"><input type="number" min="1" max="120" aria-label="Quadros por segundo" /><i>fps</i></label>
       </div>
       <div class="aspd"><span>Velocidade</span><span class="spd"><button class="slow" title="Mais devagar" aria-label="Mais devagar">−</button><label class="sv" title="Velocidade da prévia"><input type="number" min="0.1" max="10" step="0.05" aria-label="Velocidade" /><i>×</i></label><button class="fast" title="Mais rápido" aria-label="Mais rápido">+</button></span></div>
@@ -59,6 +60,7 @@ export function initPlayers(c: PlayerCtx) {
     const p: P = { el, cv: q('canvas') as HTMLCanvasElement, view: q('.aview'), film: q('.afilm'), title: q('.ahead b'), count: q('.ahead small'), play: q('.play'), spd: q('.sv input') as HTMLInputElement, durIn: q('.dv input') as HTMLInputElement, durLbl: q('.dl'), mode: q('.mode'), fps: q('.fp input') as HTMLInputElement, none: q('.none'), idx: 0, t: performance.now(), key: '', fkey: '', tkey: '', w: 0, h: 0, pos: '', dragId: 0, sizeKey: '', vh: 0, dir: 1 }
     const step = (d: number) => { const k2 = cont(k.id); if (!k2) return; const n = c.animFrames(k2).length; if (!n) return; k2.paused = true; p.idx = (p.idx + d + n) % n; p.t = performance.now(); p.key = ''; c.touch() }
     q('.prev').onclick = () => step(-1); q('.next').onclick = () => step(1)
+    q('.gif').onclick = () => { const k2 = cont(k.id); if (k2) c.gif(k2) }
     p.play.onclick = () => { const k2 = cont(k.id); if (k2) { k2.paused = !k2.paused; p.t = performance.now(); c.touch() } }
     const setSpeed = (v: number) => { const k2 = cont(k.id); if (k2) { k2.speed = clampSpeed(v); c.touch() } }
     q('.slow').onclick = e => setSpeed((cont(k.id)?.speed ?? 1) - ((e as MouseEvent).shiftKey ? 0.05 : 0.25))

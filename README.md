@@ -43,7 +43,7 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 | Grupo | Ferramentas |
 |---|---|
 | Soltas | Selecionar (V), Mão (H), Lápis (B), Borracha (E), Sombra (D), Conta-gotas (I), Nota (T) |
-| Formas | Retângulo (U), Linha (L), Elipse (O), Polígono (P), Curva (C) |
+| Formas | Retângulo (U), Linha (L), Elipse (O), Polígono (P), Curva (C), Cubo (K) |
 | Seleção | Retângulo (M), Laço (Q), Varinha mágica (W) |
 | Preenchimento | Balde (G), Degradê (R) |
 | Quadros | Quadro (F), Contêiner (S), Animação (A) |
@@ -51,7 +51,9 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 ### Desenho
 - **Pincel:** tamanho de 1 a 32 px e opacidade de 1 a 100%, editáveis digitando ou rolando o mouse sobre o número (Shift muda de 1 em 1). A opacidade vale para lápis, formas e balde; na borracha tira só parte da opacidade.
 - **Opções:** pixel perfect, espelho horizontal (X) e vertical (Y), pincel redondo, modo tile (o desenho dá a volta pelas bordas), onion skin, preencher formas, balde global.
-- **Sombra (D):** clareia ao pintar, Alt escurece (sombras para o azul, luzes para o amarelo).
+- **Sombra (D):** clareia ao pintar, Alt escurece (sombras para o azul, luzes para o amarelo). Com "Pela paleta", troca pelo tom vizinho da paleta do quadro, na mesma família de cor.
+- **Isométrico:** grade 2:1 (células de 16, 32 ou 64 px, no menu Mais), só de guia. A Linha com Shift trava em 0°, 2:1, 45°, 1:2 e 90°, e as linhas 2:1 saem com degraus de 2 pixels. O Cubo (K) desenha uma caixa isométrica com topo claro e lados em dois tons; Shift deixa os lados da altura do topo. Com a grade ligada, Linha e Cubo grudam nos vértices.
+- **Tamanho real:** janelinha arrastável com o quadro em 1× e 2× (menu Mais).
 - **Pontilhado:** 25%, 50% ou 75%, em padrão fixo, para lápis, borracha e formas.
 - **Formas:** Shift trava ângulo, quadrado ou círculo. Polígono: clique nos pontos, clicar no primeiro fecha, clicar no último (ou Enter) termina, Backspace tira o último ponto, Esc cancela. Curva: clique no começo, no fim e onde ela deve entortar.
 - **Degradê (R):** da cor atual até a cor final, pontilhado (Bayer 4x4) ou em faixas de 5 tons, linear ou radial. Com seleção de pixels, só ela é preenchida.
@@ -67,7 +69,7 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 ### Cores
 - **Alt + clique:** pega a cor sob o cursor sem sair do lápis, borracha, balde ou formas.
 - **Cores recentes:** as 8 últimas cores usadas ficam abaixo da paleta.
-- **Ajustar cores:** matiz, saturação e brilho, inverter e contorno automático, na seleção ou no quadro todo.
+- **Ajustar cores:** matiz, saturação e brilho, inverter e contorno de 1 px por fora ou por dentro, na camada ativa ou na seleção.
 - **Cores do quadro:** lista as cores usadas, com hex, opacidade e quantos pixels usam. Mudar uma troca em todos os pixels.
 - **Rampa:** gera 7 tons da cor atual e guarda em "Minha paleta".
 - **Seletor de cor próprio:** quadrado de cor, matiz, opacidade, hex, conta-gotas da tela (quando o navegador tem) e a paleta do quadro.
@@ -87,7 +89,7 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 
 ## Animação
 - Um contêiner com 2 ou mais quadros do mesmo tamanho vira animação. Ferramenta Animação (A), botão de filme na lista ou "Criar animação com estes quadros" no menu.
-- **Player na tela:** play e pausa, passo a passo, velocidade contínua de 0,1× a 10×, FPS até 120, duração própria por frame, modos em sequência, vai e volta e de trás para frente. Sempre dentro da tela; o alfinete faz o sprite acompanhar o zoom.
+- **Player na tela:** play e pausa, passo a passo, velocidade contínua de 0,1× a 10×, FPS até 120, duração própria por frame, modos em sequência, vai e volta e de trás para frente. Sempre dentro da tela; o alfinete faz o sprite acompanhar o zoom. O botão GIF baixa a animação direto, com a escala e o fundo escolhidos na aba Animação.
 - **Ordem dos frames:** miniaturas no player (arraste para reordenar) e janela "Organizar" com seleção múltipla, arrastar em bloco, mover com `[` e `]`, ir ao início ou ao fim, inverter, voltar à ordem pela tela e duração em lote.
 - **Tags (ações):** grupos de frames como "andar" e "atacar" no mesmo contêiner, cada uma com o seu modo de reprodução. A tag escolhida é a que toca e vai para o GIF e o .aseprite.
 - **Onion skin:** 1 a 3 frames de cada lado (antes em vermelho, depois em azul), mais fracos quanto mais longe.

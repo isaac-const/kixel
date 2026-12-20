@@ -4,9 +4,9 @@ const { pg } = t
 const tool = () => pg.evaluate(() => __app.S.tool)
 const carets = () => pg.$$('#tools .tcaret')
 ok('4 grupos na barra', (await carets()).length === 4)
-// formas: menu mostra 5 itens e escolher elipse muda o botão
+// formas: menu mostra 6 itens (com o Cubo) e escolher elipse muda o botão
 await (await carets())[1].click(); await pg.waitForTimeout(150)
-ok('menu de formas com 5 itens', (await pg.$$('.toolmenu button')).length === 5)
+ok('menu de formas com 6 itens', (await pg.$$('.toolmenu button')).length === 6)
 await pg.screenshot({ path: '/tmp/shots/v18-menu-formas.png' })
 await pg.click('.toolmenu button:nth-child(3)'); await pg.waitForTimeout(150)
 ok('escolher elipse ativa a elipse', (await tool()) === 'ellipse')

@@ -28,7 +28,7 @@ const S = {
   color: hex2rgba(PALETTE[3]), tool: 'pencil', brush: 1,
   sel: null as Frame | null, selRef: null as Ref | null, selCont: null as Cont | null, selNote: null as Note | null,
   lastSel: null as Frame | null, hover: null as { wx: number; wy: number } | null, spaceDown: false,
-  opacity: 100, onionN: 1, brushImg: null as { w: number; h: number; data: Uint8Array } | null, shade: 'light' as 'light' | 'dark', dither: 0, tol: 0, color2: [26, 28, 44, 255] as number[], gradMode: 'dither' as 'dither' | 'bands', gradKind: 'linear' as 'linear' | 'radial', selMode: 'rect' as 'rect' | 'lasso' | 'wand', opt: { onionNext: false, tile: false, mirror: false, mirrorY: false, round: false, fillAll: false, pp: true, snap: true, fill: false, onion: false }, defaultPal: store.get('kixel-pal') || 'sweetie',
+  opacity: 100, onionN: 1, brushImg: null as { w: number; h: number; data: Uint8Array } | null, shade: 'light' as 'light' | 'dark', dither: 0, tol: 0, color2: [26, 28, 44, 255] as number[], gradMode: 'dither' as 'dither' | 'bands', gradKind: 'linear' as 'linear' | 'radial', selMode: 'rect' as 'rect' | 'lasso' | 'wand', opt: { onionNext: false, tile: false, mirror: false, mirrorY: false, round: false, fillAll: false, pp: true, snap: true, fill: false, onion: false, iso: false, real: false, shadeRamp: false } as Record<string, boolean>, isoSize: Number(store.get('kixel-iso')) || 32, defaultPal: store.get('kixel-pal') || 'sweetie',
   mine: (() => { try { const v = JSON.parse(store.get('kixel-mine') || 'null'); return Array.isArray(v) ? v as string[] : PALETTE.slice(0, 8) } catch { return PALETTE.slice(0, 8) } })(),
   recent: (() => { try { const v = JSON.parse(store.get('kixel-recent') || '[]'); return Array.isArray(v) ? (v as string[]).slice(0, 8) : [] } catch { return [] as string[] } })()
 }
@@ -242,6 +242,29 @@ function adjustColors(dh: number, ds: number, dl: number) {
   mapColors((r, g, b) => { const [h, s, l] = rgb2hsl(r, g, b); return hsl2rgb(h + dh, clamp01(s + ds / 100), clamp01(l + dl / 100)) }, 'Cores ajustadas.')
 }
 const invertColors = () => mapColors((r, g, b) => [255 - r, 255 - g, 255 - b], 'Cores invertidas.')
+const lum = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b
+const hueGap = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d }
+/** Próximo tom da paleta do quadro na mesma família de cor (matiz parecido, ou cinzas), na direção pedida. */
+function rampStep(f: Frame, r: number, g: number, b: number, dir: number): number[] | null {
+  const [h, s] = rgb2hsl(r, g, b), gray = s < 0.12, L = lum(r, g, b)
+  const fam = paletteById(f.palId ?? S.defaultPal).map(hex2rgba).filter(c => { const [h2, s2] = rgb2hsl(c[0], c[1], c[2]); return gray ? s2 < 0.18 : s2 >= 0.08 && hueGap(h, h2) <= 50 })
+  const next = fam.filter(c => (dir > 0 ? lum(c[0], c[1], c[2]) > L + 2 : lum(c[0], c[1], c[2]) < L - 2)).sort((a, c) => (dir > 0 ? 1 : -1) * (lum(a[0], a[1], a[2]) - lum(c[0], c[1], c[2])))
+  return next[0] ?? null
+}
+/** Contorno de 1 pixel na cor atual: por fora do desenho ou na borda de dentro dele. */
+function outlineInner() {
+  const p = pxLive(), f = p?.f ?? targetFrame(); if (!f) { toast('Selecione um quadro primeiro.'); return }
+  const s = newStroke(f, false); if (!s) return
+  const src = s.before, W = f.w, H = f.h
+  const empty = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || src[(y * W + x) * 4 + 3] === 0
+  let n = 0
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (empty(x, y) || (p && !inPsel(p, x, y))) continue
+    if (empty(x - 1, y) || empty(x + 1, y) || empty(x, y - 1) || empty(x, y + 1)) { setPx(s, x, y, S.color); n++ }
+  }
+  if (!n) { toast('Nada pintado para contornar.'); return }
+  stroke = s; commitStroke(); edited(s); toast('Contorno por dentro desenhado.')
+}
 /** Contorno de 1 pixel, na cor atual, em volta do que está pintado (dentro do quadro). */
 function outlineAuto(diag = false) {
   const p = pxLive(), f = p?.f ?? targetFrame(); if (!f) { toast('Selecione um quadro primeiro.'); return }
@@ -260,6 +283,12 @@ function outlineAuto(diag = false) {
 function shadePx(s: Stroke, x: number, y: number) {
   const f = s.f; if (x < 0 || y < 0 || x >= f.w || y >= f.h) return
   const o = (y * f.w + x) * 4; if (s.before[o + 3] === 0) return
+  if (S.opt.shadeRamp) {   // pela paleta: troca pelo tom vizinho, mais claro ou mais escuro, da mesma família de cor
+    const c = rampStep(s.f, s.before[o], s.before[o + 1], s.before[o + 2], s.shade ?? 1); if (!c) return
+    s.buf[o] = c[0]; s.buf[o + 1] = c[1]; s.buf[o + 2] = c[2]
+    if (x < s.minx) s.minx = x; if (y < s.miny) s.miny = y; if (x > s.maxx) s.maxx = x; if (y > s.maxy) s.maxy = y
+    return
+  }
   const [h, sa, l] = rgb2hsl(s.before[o], s.before[o + 1], s.before[o + 2]), d = (s.shade ?? 1) * 0.12 * (S.opacity / 100)
   const hh = h + (s.shade! > 0 ? (((55 - h + 540) % 360) - 180) * 0.05 : (((240 - h + 540) % 360) - 180) * 0.05)
   const [r, g, b] = hsl2rgb(hh, clamp01(sa), clamp01(l + d)); s.buf[o] = r; s.buf[o + 1] = g; s.buf[o + 2] = b
@@ -1163,20 +1192,70 @@ function duplicateNote(n: Note) {
 }
 
 // ---------------------------------------------------------------- formas (linha, retângulo, elipse)
-let shape: { kind: 'line' | 'rect' | 'ellipse' | 'gradient'; x0: number; y0: number; x1: number; y1: number; shift: boolean } | null = null
+let shape: { kind: 'line' | 'rect' | 'ellipse' | 'gradient' | 'cube'; x0: number; y0: number; x1: number; y1: number; shift: boolean } | null = null
 function drawShape() {
   const s = stroke, sh = shape; if (!s || !sh) return
   s.buf.set(s.before)
   let { x0, y0, x1, y1 } = sh
   if (sh.shift) {
     const dx = x1 - x0, dy = y1 - y0, ax = Math.abs(dx), ay = Math.abs(dy), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1
-    if (sh.kind === 'line' || sh.kind === 'gradient') { if (ax > 2 * ay) y1 = y0; else if (ay > 2 * ax) x1 = x0; else { const m = Math.max(ax, ay); x1 = x0 + sx * m; y1 = y0 + sy * m } }
-    else { const m = Math.max(ax, ay); x1 = x0 + sx * m; y1 = y0 + sy * m }
+    if (sh.kind === 'line') {   // 0°, 2:1 (isométrico), 45°, 1:2 e 90°
+      const r = ax ? ay / ax : 99
+      if (r < 0.25) y1 = y0
+      else if (r < 0.75) { const m = Math.max(ax, 2 * ay); x1 = x0 + sx * m; y1 = y0 + sy * Math.floor(m / 2) }
+      else if (r < 1.5) { const m = Math.max(ax, ay); x1 = x0 + sx * m; y1 = y0 + sy * m }
+      else if (r < 4) { const m = Math.max(ay, 2 * ax); y1 = y0 + sy * m; x1 = x0 + sx * Math.floor(m / 2) }
+      else x1 = x0
+    } else if (sh.kind === 'gradient') { if (ax > 2 * ay) y1 = y0; else if (ay > 2 * ax) x1 = x0; else { const m = Math.max(ax, ay); x1 = x0 + sx * m; y1 = y0 + sy * m } }
+    else if (sh.kind !== 'cube') { const m = Math.max(ax, ay); x1 = x0 + sx * m; y1 = y0 + sy * m }
   }
   const put = (x: number, y: number) => stamp(s, x, y)
   if (sh.kind === 'gradient') { gradientFill(s, x0, y0, x1, y1); edited(s); return }
-  if (sh.kind === 'line') shp.line(x0, y0, x1, y1, put); else if (sh.kind === 'rect') shp.rect(x0, y0, x1, y1, S.opt.fill, put); else shp.ellipse(x0, y0, x1, y1, S.opt.fill, put)
+  if (sh.kind === 'cube') { drawCube(s, x0, y0, x1, y1, sh.shift); edited(s); return }
+  if (sh.kind === 'line') isoLine(x0, y0, x1, y1, put); else if (sh.kind === 'rect') shp.rect(x0, y0, x1, y1, S.opt.fill, put); else shp.ellipse(x0, y0, x1, y1, S.opt.fill, put)
   edited(s)
+}
+/** Linha: em 2:1 e 1:2 os degraus saem sempre de 2 em 2 pixels (o jeito limpo do isométrico). */
+function isoLine(x0: number, y0: number, x1: number, y1: number, put: (x: number, y: number) => void) {
+  const ax = Math.abs(x1 - x0), ay = Math.abs(y1 - y0), sx = x1 < x0 ? -1 : 1, sy = y1 < y0 ? -1 : 1
+  if (ay && ax === 2 * ay || ay && ax === 2 * ay - 1) { for (let i = 0; i <= ax; i++) put(x0 + sx * i, y0 + sy * Math.floor(i / 2)); return }
+  if (ax && ay === 2 * ax || ax && ay === 2 * ax - 1) { for (let i = 0; i <= ay; i++) put(x0 + sx * Math.floor(i / 2), y0 + sy * i); return }
+  shp.line(x0, y0, x1, y1, put)
+}
+/** Tom da cor: d > 0 clareia puxando para o amarelo, d < 0 escurece puxando para o azul (como na Sombra). */
+function tone(c: number[], d: number) {
+  const [h, s, l] = rgb2hsl(c[0], c[1], c[2]), hh = h + (d > 0 ? (((55 - h + 540) % 360) - 180) * 0.08 : (((240 - h + 540) % 360) - 180) * 0.08)
+  return [...hsl2rgb(hh, clamp01(s), clamp01(l + d)), 255]
+}
+/** Cubo isométrico 2:1 no retângulo arrastado: topo claro, lado esquerdo na cor atual, lado direito escuro. Shift: lados da altura do topo. */
+function drawCube(s: Stroke, x0: number, y0: number, x1: number, y1: number, cube: boolean) {
+  let W = Math.max(4, Math.floor((Math.abs(x1 - x0) + 1) / 4) * 4), q = W / 4
+  let a = x1 < x0 ? x0 - W + 1 : x0, side = cube ? W / 2 : Math.max(0, Math.abs(y1 - y0) + 1 - W / 2)
+  let b = y1 < y0 ? y0 - (W / 2 + side) + 1 : y0
+  if (S.opt.iso) {   // com a grade: o ponto inicial é o vértice da ponta do topo e a largura anda de célula em célula
+    const G = S.isoSize; W = Math.max(G, Math.round(Math.abs(x1 - x0) / G) * G); q = W / 4
+    a = x1 < x0 ? x0 - W + 1 : x0; b = y0 - q
+    side = cube ? W / 2 : Math.max(0, Math.round((y1 - (y0 + q - 1)) / 2) * 2)
+  }
+  const top = tone(S.color, 0.14), left = S.color, right = tone(S.color, -0.14)
+  for (let x = a; x < a + W; x++) {
+    const i = x - a < 2 * q ? x - a : W - 1 - (x - a), yTop = b + q - 1 - Math.floor(i / 2), yMid = b + q + Math.floor(i / 2)
+    for (let y = yTop; y <= yMid; y++) setPx(s, x, y, top)
+    for (let y = yMid + 1; y <= yMid + side; y++) setPx(s, x, y, x - a < 2 * q ? left : right)
+  }
+}
+/** Com a grade isométrica ligada, o ponto gruda no vértice mais próximo (até 1/4 da célula). */
+function isoSnap(p: { x: number; y: number }) {
+  if (!S.opt.iso) return p
+  const hw = S.isoSize / 2, hh = S.isoSize / 4
+  let best = p, bd = Infinity
+  const k0 = Math.round(p.x / hw), m0 = Math.round(p.y / hh)
+  for (let k = k0 - 1; k <= k0 + 1; k++) for (let m = m0 - 1; m <= m0 + 1; m++) {
+    if ((k + m) & 1) continue
+    const vx = k * hw, vy = m * hh, d = Math.hypot(vx - p.x, (vy - p.y) * 2)
+    if (d < bd) { bd = d; best = { x: vx, y: vy } }
+  }
+  return bd <= S.isoSize / 4 ? best : p
 }
 const BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 /** Gradiente da cor principal para a cor final: pontilhado ordenado (Bayer 4x4) ou faixas de 5 tons. Vale só dentro da seleção, se houver. */
@@ -1673,12 +1752,12 @@ ov.addEventListener('pointerdown', e => {
       if (f0) { selectFrame(f0); if (!pathClick(f0, clampPx(f0, localPx(f0, w.x, w.y)))) mode = 'ignore'; else mode = 'ignore' } else mode = 'pan'
       break
     }
-    case 'line': case 'rect': case 'ellipse': case 'gradient':
+    case 'line': case 'rect': case 'ellipse': case 'gradient': case 'cube':
       if (f) {
-        selectFrame(f); const p = clampPx(f, localPx(f, w.x, w.y))
+        selectFrame(f); const p = clampPx(f, S.tool === 'line' || S.tool === 'cube' ? isoSnap(localPx(f, w.x, w.y)) : localPx(f, w.x, w.y))
         stroke = newStroke(f, false)
         if (!stroke) { mode = 'ignore'; break }
-        noteRecent(); shape = { kind: S.tool as 'line' | 'rect' | 'ellipse' | 'gradient', x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.shiftKey }; drawShape(); mode = 'shape'
+        noteRecent(); shape = { kind: S.tool as 'line' | 'rect' | 'ellipse' | 'gradient' | 'cube', x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.shiftKey }; drawShape(); mode = 'shape'
       } else mode = 'pan'
       break
     case 'marquee':
@@ -1752,7 +1831,7 @@ ov.addEventListener('pointermove', e => {
   if (mode === 'pending' && Math.hypot(sx - start.sx, sy - start.sy) > 4) runPending()
   if (mode === 'tap' && Math.hypot(sx - start.sx, sy - start.sy) > 10) { cancelPending(); mode = 'ignore' }
   switch (mode) {
-    case 'shape': if (shape && stroke) { const p = clampPx(stroke.f, localPx(stroke.f, w.x, w.y)); shape.x1 = p.x; shape.y1 = p.y; shape.shift = e.shiftKey; drawShape() } break
+    case 'shape': if (shape && stroke) { const lp = localPx(stroke.f, w.x, w.y), p = clampPx(stroke.f, shape.kind === 'line' || shape.kind === 'cube' ? isoSnap(lp) : lp); shape.x1 = p.x; shape.y1 = p.y; shape.shift = e.shiftKey; drawShape() } break
     case 'pxsel': if (pxDrag && psel) {
       const c = clampPx(psel.f, localPx(psel.f, w.x, w.y)); pxDrag.moved = true
       psel.x = Math.min(pxDrag.x0, c.x); psel.y = Math.min(pxDrag.y0, c.y); psel.w = Math.abs(c.x - pxDrag.x0) + 1; psel.h = Math.abs(c.y - pxDrag.y0) + 1
@@ -1932,7 +2011,7 @@ window.addEventListener('keydown', e => {
   if (!mod && e.shiftKey && k === 'r') { transformFrames('r'); return }
   if ((e.key === 'Delete' || e.key === 'Backspace') && S.tool === 'marquee' && psel) { e.preventDefault(); pxClear(); return }
   if (e.key === '?' || e.key === 'F1') { e.preventDefault(); ui.toggleHelp(); return }
-  const map: Record<string, string> = { l: 'line', u: 'rect', o: 'ellipse', m: 'marquee', v: 'select', b: 'pencil', e: 'eraser', g: 'fill', i: 'picker', p: 'poly', c: 'curve', r: 'gradient', h: 'hand', f: 'frame', s: 'container', a: 'anim', t: 'note' }
+  const map: Record<string, string> = { l: 'line', k: 'cube', u: 'rect', o: 'ellipse', m: 'marquee', v: 'select', b: 'pencil', e: 'eraser', g: 'fill', i: 'picker', p: 'poly', c: 'curve', r: 'gradient', h: 'hand', f: 'frame', s: 'container', a: 'anim', t: 'note' }
   if (!mod && k === 'd') { setTool('shade'); return }
   if (!mod && (k === 'w' || k === 'q')) { S.selMode = k === 'w' ? 'wand' : 'lasso'; setTool('marquee'); ui.ctxSync(); return }
   if (!mod && k === 'm') { S.selMode = 'rect'; setTool('marquee'); ui.ctxSync(); return }
@@ -2072,6 +2151,24 @@ function drawOverlay() {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const a = rectPx({ x: f.x + dx * f.w, y: f.y + dy * f.h, w: f.w, h: f.h }); octx.drawImage(tileCv.cv, a.x, a.y, a.w, a.h) }
     octx.restore()
   }
+  if (S.opt.iso) {   // grade isométrica 2:1: só guia, não vai para o desenho nem para a exportação
+    const fs = new Set<Frame>(); if (S.sel && doc.frames.get(S.sel.id) === S.sel) fs.add(S.sel)
+    const hv = S.hover && doc.hit(S.hover.wx, S.hover.wy); if (hv) fs.add(hv)
+    for (const f of fs) {
+      const a = rectPx(f), z = cam.zoom, ch = S.isoSize / 2
+      if (S.isoSize * z < 6) continue
+      octx.save(); octx.beginPath(); octx.rect(a.x, a.y, a.w, a.h); octx.clip()
+      octx.lineWidth = 1; octx.beginPath()
+      const X = (x: number) => a.x + (x + 0.5) * z, Y = (y: number) => a.y + (y + 0.5) * z   // pelo centro dos pixels, como as linhas desenhadas
+      for (let n = -Math.ceil(f.w / 2 / ch) - 1; n <= Math.ceil((f.h + f.w / 2) / ch) + 1; n++) {
+        const c = n * ch   // y = x/2 + c e y = -x/2 + c: as duas famílias se cruzam nos vértices da grade
+        octx.moveTo(X(-1), Y(c - 0.5)); octx.lineTo(X(f.w), Y(c + f.w / 2))
+        octx.moveTo(X(-1), Y(c + 0.5)); octx.lineTo(X(f.w), Y(c - f.w / 2))
+      }
+      octx.strokeStyle = 'rgba(0,0,0,0.35)'; octx.lineWidth = 2; octx.stroke(); octx.strokeStyle = 'rgba(77,227,181,0.9)'; octx.lineWidth = 1; octx.stroke(); octx.restore()   // contorno escuro: aparece no fundo claro e no escuro
+    }
+  }
+  drawRealView()
   octx.save(); octx.lineWidth = 1; octx.strokeStyle = '#ff4d8d'
   for (const g of guides.v) { const a = w2s(g.x, g.a), b = w2s(g.x, g.b), x = Math.round(a.x) + 0.5; octx.beginPath(); octx.moveTo(x, a.y); octx.lineTo(x, b.y); octx.stroke() }
   for (const g of guides.h) { const a = w2s(g.a, g.y), b = w2s(g.b, g.y), y = Math.round(a.y) + 0.5; octx.beginPath(); octx.moveTo(a.x, y); octx.lineTo(b.x, y); octx.stroke() }
@@ -2108,13 +2205,26 @@ function drawOverlay() {
 
 // ================================================================ ferramentas, cor e interface (ui.ts)
 function toast(msg: string) { ui.toast(msg) }
-const ALT_PICK = new Set(['pencil', 'eraser', 'fill', 'line', 'rect', 'ellipse', 'gradient', 'poly', 'curve'])
+const ALT_PICK = new Set(['pencil', 'eraser', 'fill', 'line', 'rect', 'ellipse', 'gradient', 'poly', 'curve', 'cube'])
 let coordTxt = ''
 /** Mostra a posição do pixel sob o cursor no quadro (como no Aseprite). */
 function showCoord(wx: number, wy: number) {
   const f = doc.hit(wx, wy), p = f ? localPx(f, wx, wy) : null, t = p ? `${p.x}, ${p.y}` : ''
   if (t === coordTxt) return
   coordTxt = t; const el = document.getElementById('zcoord')!; el.textContent = t; el.hidden = !t
+}
+let rvKey = ''
+/** Prévia em tamanho real (1× e 2×) do quadro selecionado, num cantinho da tela. */
+function drawRealView() {
+  const box = document.getElementById('realview')!, f = S.opt.real && S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null
+  box.hidden = !f; if (!f) { rvKey = ''; return }
+  const key = `${f.id}|${f.w}|${f.h}|${R.uploadCount}|${doc.version}`; if (key === rvKey) return; rvKey = key
+  const big = f.w > 256 || f.h > 256, src = document.createElement('canvas'); src.width = f.w; src.height = f.h
+  const id = new ImageData(f.w, f.h); id.data.set(composedPx(f, true)); src.getContext('2d')!.putImageData(id, 0, 0)
+  for (const [cid, k] of [['rv1', 1], ['rv2', 2]] as const) {   // quadro grande: metade, para caber
+    const cv = document.getElementById(cid) as HTMLCanvasElement, s = big ? k / 2 : k
+    cv.width = Math.round(f.w * s); cv.height = Math.round(f.h * s); const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, cv.width, cv.height)
+  }
 }
 function setColor(c: number[]) { S.color = c; ui.colorChanged() }
 function setTool(t: string) { if (pathT && t !== S.tool) pathFinish(false); if (t !== 'marquee' && t !== 'gradient') psel = null; S.tool = t; ui.toolChanged(t) }
@@ -2186,7 +2296,7 @@ const ui = initUI({
   core: {
     invalidate, touch, syncSel, selFrames, selectFrame, selectFrames, selectRef, selectCont, clearSel, selectNote, snap, commitSnap, change,
     adjustColors, invertColors, outlineAuto, colorRamp, fname, cname, flyTo, focusFrame, fitRect, fitAll, stepZoom, snapZoom, getCam: () => cam, stageSize: () => ({ w: cssW, h: cssH }),
-    placeFrame, setLastPreset: (w: number, h: number) => { lastPreset = { w, h } }, deleteSelection, duplicateSelection, trimFrames, groupSelection, ungroup, fitContainer, reshapeFrame,
+    placeFrame, setLastPreset: (w: number, h: number) => { lastPreset = { w, h } }, deleteSelection, duplicateSelection, trimFrames, outlineInner, groupSelection, ungroup, fitContainer, reshapeFrame,
     openTimeline: (k: Cont) => timeline.open(k), setTag, tagAdd, layerSetProp, importSheet, layerAdd, layerDup, layerDel, layerMove, layerToggle, layerRename, layerSetActive, loadImage, demoImage, removeRef, traceFit, pixelateRef, pinRef,
     openContext, uploadCount: () => R.uploadCount, frameColors, recolorFrames, recolorBegin, recolorEnd, alignFrames, distributeFrames, layersState, layerOpacityLive, layerCommit, layerMergeDown, layerReorder, importAseprite, sliceSheet, importPaletteFile, extractPalette, extractFramePalette, newAnimation, setAnimOrder, setAnim, exportGodot, importProjectFile, newWorkspace: () => void createWorkspace(), goHome, renameWs, exportPng, exportAs, animFrames, exportGif, exportAseAnim, animAddFrame, animSame, saveProject, openProject, copyPng, exportScale, removeNote, NOTE_COLORS, setTool, setColor, toast, paletteById, paletteOf, boundsOf, spawn, runBench, perfInfo, w2s, hit: () => labelRects
   }
@@ -2265,7 +2375,7 @@ async function importProjectFile(f: File) {
   const now = Date.now(), id = W.newId()
   await W.putWs({ id, name: f.name.replace(/\.[^.]+$/, ''), created: now, updated: now, frames: n }, f); location.hash = '#/w/' + id
 }
-const players = initPlayers({ doc, stage: $('stage'), animFrames: playFrames, effLoop, tagOf, setTag, setLoop, openTimeline: (k: Cont) => timeline.open(k), cname, w2s, stageSize: () => ({ w: cssW, h: cssH }), zoom: () => cam.zoom, uploads: () => R.uploadCount, touch, hex2rgba, reorder: setAnimOrder, pick: f => selectFrame(f), setDur: (f, ms) => change([f], [], [], () => { f.dur = ms }) })
+const players = initPlayers({ gif: (k: Cont) => exportGif(k, k.fps ?? 8, $<HTMLSelectElement>('gifscale').value, $<HTMLInputElement>('gifbg').checked), doc, stage: $('stage'), animFrames: playFrames, effLoop, tagOf, setTag, setLoop, openTimeline: (k: Cont) => timeline.open(k), cname, w2s, stageSize: () => ({ w: cssW, h: cssH }), zoom: () => cam.zoom, uploads: () => R.uploadCount, touch, hex2rgba, reorder: setAnimOrder, pick: f => selectFrame(f), setDur: (f, ms) => change([f], [], [], () => { f.dur = ms }) })
 const timeline = initTimeline({
   doc, cname, animFrames, tagOf, setTag, tagAdd, tagEdit, tagDelete, setLoop, effLoop, reorder: setAnimOrder, pick: (f: Frame) => selectFrame(f), uploads: () => R.uploadCount, setDur: (ids: number[], ms: number | undefined) => { const fr = ids.map(id => doc.frames.get(id)).filter((f): f is Frame => !!f); change(fr, [], [], () => { for (const f of fr) f.dur = ms }) }, undo: () => { doc.undo(); invalidate() }, redo: () => { doc.redo(); invalidate() }, toast,
 })

@@ -18,12 +18,12 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const TOOLS: [string, string, string, string][] = [
   ['select', 'Selecionar', 'V', 'Selecionar e mover'], ['hand', 'Mão', 'H', 'Mão (ou segure Espaço)'], ['-', '', '', ''],
   ['pencil', 'Lápis', 'B', 'Lápis'], ['eraser', 'Borracha', 'E', 'Borracha'], ['shade', 'Sombra', 'D', 'Sombra: clareia, Alt escurece'], ['fill', 'Balde', 'G', 'Balde'], ['gradient', 'Degradê', 'R', 'Degradê'], ['picker', 'Conta-gotas', 'I', 'Conta-gotas'], ['-', '', '', ''],
-  ['line', 'Linha', 'L', 'Linha: Shift trava o ângulo'], ['rect', 'Retângulo', 'U', 'Retângulo: Shift faz quadrado'], ['ellipse', 'Elipse', 'O', 'Elipse: Shift faz círculo'], ['poly', 'Polígono', 'P', 'Polígono'], ['curve', 'Curva', 'C', 'Curva'], ['marquee', 'Seleção', 'M', 'Seleção de pixels'], ['-', '', '', ''],
+  ['line', 'Linha', 'L', 'Linha: Shift trava o ângulo'], ['rect', 'Retângulo', 'U', 'Retângulo: Shift faz quadrado'], ['ellipse', 'Elipse', 'O', 'Elipse: Shift faz círculo'], ['poly', 'Polígono', 'P', 'Polígono'], ['curve', 'Curva', 'C', 'Curva'], ['cube', 'Cubo', 'K', 'Cubo isométrico: Shift deixa os lados iguais'], ['marquee', 'Seleção', 'M', 'Seleção de pixels'], ['-', '', '', ''],
   ['frame', 'Quadro', 'F', 'Quadro'], ['container', 'Contêiner', 'S', 'Contêiner'], ['anim', 'Animação', 'A', 'Animação: arraste sobre os quadros'], ['note', 'Nota', 'T', 'Nota']
 ]
-const DRAW = ['pencil', 'eraser', 'shade', 'fill', 'picker', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient']
+const DRAW = ['pencil', 'eraser', 'shade', 'fill', 'picker', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient', 'cube']
 const HELP: [string, [string, string][]][] = [
-  ['Ferramentas', [['Selecionar', 'V'], ['Mão (ou segure Espaço)', 'H'], ['Lápis', 'B'], ['Borracha', 'E'], ['Balde', 'G'], ['Conta-gotas', 'I'], ['Linha', 'L'], ['Retângulo', 'U'], ['Elipse', 'O'], ['Polígono', 'P'], ['Curva', 'C'], ['Degradê', 'R'], ['Seleção de pixels', 'M'], ['Laço', 'Q'], ['Varinha mágica', 'W'], ['Quadro', 'F'], ['Contêiner', 'S'], ['Animação', 'A'], ['Nota', 'T']]],
+  ['Ferramentas', [['Selecionar', 'V'], ['Mão (ou segure Espaço)', 'H'], ['Lápis', 'B'], ['Borracha', 'E'], ['Balde', 'G'], ['Conta-gotas', 'I'], ['Linha', 'L'], ['Retângulo', 'U'], ['Elipse', 'O'], ['Polígono', 'P'], ['Curva', 'C'], ['Cubo isométrico', 'K'], ['Degradê', 'R'], ['Seleção de pixels', 'M'], ['Laço', 'Q'], ['Varinha mágica', 'W'], ['Quadro', 'F'], ['Contêiner', 'S'], ['Animação', 'A'], ['Nota', 'T']]],
   ['Desenho', [['Pincel menor / maior', '[  ]'], ['Espelho horizontal', 'X'], ['Espelho vertical', 'Y'], ['Cor da paleta', '1 a 0'], ['Pegar cor sem trocar de ferramenta', 'Alt + clique'], ['Travar ângulo, quadrado, círculo', 'Shift'], ['Apagar com o botão direito', 'Lápis / Borracha']]],
   ['Quadros e seleção', [['Selecionar vários', 'Shift + clique'], ['Selecionar tudo', 'Ctrl+A'], ['Agrupar em contêiner', 'Ctrl+G'], ['Desagrupar', 'Ctrl+Shift+G'], ['Duplicar', 'Ctrl+D'], ['Copiar / Colar', 'Ctrl+C / V'], ['Renomear', 'F2'], ['Excluir', 'Delete'], ['Mover 1 pixel', 'Setas'], ['Sem grudar nas guias', 'Ctrl ao arrastar']]],
   ['Cores',[['Sombra: clarear / escurecer','D / Alt'],['Pontilhado','Barra de cima'],['Contorno, ajustar cores','Aba Quadro']]],
@@ -50,7 +50,7 @@ export function initUI(c: any): UI {
     lasso: ['lasso', 'Laço', 'Q', 'Laço'], wand: ['wandsp', 'Varinha mágica', 'W', 'Varinha mágica']
   }
   const GROUPS: { key: string; label: string; members: string[] }[] = [
-    { key: 'shapes', label: 'Formas', members: ['rect', 'line', 'ellipse', 'poly', 'curve'] },
+    { key: 'shapes', label: 'Formas', members: ['rect', 'line', 'ellipse', 'poly', 'curve', 'cube'] },
     { key: 'sel', label: 'Seleção', members: ['marquee', 'lasso', 'wand'] },
     { key: 'paint', label: 'Preenchimento', members: ['fill', 'gradient'] },
     { key: 'frames', label: 'Quadros', members: ['frame', 'container', 'anim'] }
@@ -189,6 +189,7 @@ export function initUI(c: any): UI {
   function ctxSync() {
     setVal('cbrushin', String(S.brush)); setVal('copin', String(S.opacity))
     for (const b of document.querySelectorAll<HTMLElement>('.tgl[data-opt]')) b.setAttribute('aria-pressed', String(!!S.opt[b.dataset.opt as string]))
+    $<HTMLSelectElement>('isosize').value = String(S.isoSize)
     for (const b of document.querySelectorAll<HTMLElement>('#selmode [data-selmode]')) b.classList.toggle('on', b.dataset.selmode === S.selMode)
     for (const r of document.querySelectorAll<HTMLInputElement>('input.tol')) r.value = String(S.tol)
     for (const v of document.querySelectorAll<HTMLElement>('.tolv')) v.textContent = S.tol + '%'
@@ -233,6 +234,19 @@ export function initUI(c: any): UI {
   for (const id of ['adjh', 'adjs', 'adjl']) val(id).oninput = adjSync
   $('adjinv').onclick = () => core.invertColors()
   $('adjout').onclick = () => core.outlineAuto()
+  $('adjin').onclick = () => core.outlineInner()
+  $('rvclose').onclick = () => { S.opt.real = false; core.invalidate(); ctxSync() }
+  { // a prévia em tamanho real se arrasta pelo título
+    const rv = $('realview'), head = rv.querySelector('.rvh') as HTMLElement
+    head.onpointerdown = e => {
+      if ((e.target as HTMLElement).closest('button')) return
+      const r = rv.getBoundingClientRect(), pr = rv.offsetParent!.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top
+      head.setPointerCapture(e.pointerId)
+      head.onpointermove = m => { rv.style.left = Math.max(0, Math.min(pr.width - r.width, m.clientX - pr.left - dx)) + 'px'; rv.style.top = Math.max(0, Math.min(pr.height - r.height, m.clientY - pr.top - dy)) + 'px' }
+      head.onpointerup = () => { head.onpointermove = null }
+    }
+  }
+  const isoSel = $('isosize') as HTMLSelectElement; isoSel.value = String(S.isoSize); isoSel.onchange = () => { S.isoSize = Number(isoSel.value); store.set('kixel-iso', isoSel.value); S.opt.iso = true; core.invalidate(); ctxSync() }
   $('palramp').onclick = () => {
     let n = 0; for (const h of core.colorRamp(S.color)) if (!S.mine.includes(h)) { S.mine.push(h); n++ }
     store.set('kixel-mine', JSON.stringify(S.mine)); const f = curFrame(); if (f) core.change([f], [], [], () => { f.palId = 'mine' }); S.defaultPal = 'mine'; palKey = ''; renderPalette(); toast(n ? 'Tons guardados em Minha paleta' : 'Esses tons já estão na paleta')
@@ -521,7 +535,7 @@ export function initUI(c: any): UI {
   val('fps').onchange = () => { const k = animK(); if (k) { k.fps = Math.max(1, Math.min(120, Number(val('fps').value) || 8)); core.touch() } }
   $('animorder').onclick = () => { const k = animK(); if (k) core.setAnimOrder(k, undefined) }
   $('animnew').onclick = () => { const k = animK(); if (k) core.animAddFrame(k) }
-  $('gifout').onclick = () => { const k = animK(); if (k) core.exportGif(k, fpsOf(k), val('gifscale').value, false) }
+  $('gifout').onclick = () => { const k = animK(); if (k) core.exportGif(k, fpsOf(k), val('gifscale').value, ($('gifbg') as HTMLInputElement).checked) }
   $('aseanim').onclick = () => { const k = animK(); if (k) void core.exportAseAnim(k, fpsOf(k)) }
   $('godotout').onclick = () => { const k = animK(); if (k) core.exportGodot(k) }
 

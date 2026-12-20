@@ -33,8 +33,9 @@
       <span class="sep"></span>
       <span id="ctool" class="chip on"></span>
       <label class="nf" id="nfbrush" data-t="pencil eraser shade line rect ellipse poly curve" title="Tamanho do pincel ([ e ])"><span data-icon="brush"></span><input id="cbrushin" type="number" min="1" max="32" value="1" aria-label="Tamanho do pincel em pixels" /><em>px</em></label>
-      <label class="nf" id="nfop" data-t="pencil shade fill line rect ellipse poly curve gradient" title="Opacidade"><span data-icon="droplet"></span><input id="copin" type="number" min="1" max="100" value="100" aria-label="Opacidade do pincel em porcentagem" /><em>%</em></label>
+      <label class="nf" id="nfop" data-t="pencil shade fill line rect ellipse poly curve gradient cube" title="Opacidade"><span data-icon="droplet"></span><input id="copin" type="number" min="1" max="100" value="100" aria-label="Opacidade do pincel em porcentagem" /><em>%</em></label>
       <div class="seg cseg" id="shademode" data-t="shade" title="Alt faz o contrário"><button data-shade="light" class="on">Clarear</button><button data-shade="dark">Escurecer</button></div>
+      <button id="cramp" class="tgl top" data-opt="shadeRamp" data-icon="droplet" data-t="shade" aria-pressed="false" title="Troca pelo tom vizinho da paleta do quadro">Pela paleta</button>
       <div class="seg cseg" id="selmode" data-t="marquee"><button data-selmode="rect" class="on" title="Retângulo (M)">Retângulo</button><button data-selmode="lasso" title="Laço (Q)">Laço</button><button data-selmode="wand" title="Varinha (W)">Varinha</button></div>
       <label class="nf" id="nftol" data-t="fill marquee" title="Tolerância: quanto uma cor pode variar e ainda entrar"><span class="nfl">Tolerância</span><input class="tol" id="ctol" type="number" min="0" max="100" value="0" aria-label="Tolerância em porcentagem" /><em>%</em></label>
       <label class="cxs" data-t="gradient" title="Cor final do degradê"><span>Cor final</span><input id="gradc" type="color" value="#1a1c2c" /></label>
@@ -44,12 +45,14 @@
       <button id="fillrow" class="tgl top" data-opt="fill" data-icon="fill" data-t="rect ellipse poly" aria-pressed="false" title="Formas cheias">Preencher</button>
       <button id="fillall" class="tgl top" data-opt="fillAll" data-icon="fill" data-t="fill" aria-pressed="false" title="Balde global: pinta a cor no quadro inteiro, mesmo em partes separadas">Balde global</button>
       <label class="cxs" data-t="pencil eraser shade line rect ellipse poly curve" title="Espelho (teclas X e Y)"><span data-icon="flip"></span><select id="cmirror" aria-label="Espelho"><option value="">Sem espelho</option><option value="x">Espelho horizontal</option><option value="y">Espelho vertical</option><option value="xy">Espelho nos dois</option></select></label>
-      <label class="cxs" id="dithrow" data-t="pencil fill line rect ellipse poly curve" title="Pontilhado"><span data-icon="grid"></span><select id="dither" aria-label="Pontilhado"><option value="0">Sem pontilhado</option><option value="1">Pontilhado 25%</option><option value="2">Pontilhado 50%</option><option value="3">Pontilhado 75%</option></select></label>
-      <button id="cmore" class="cdd" data-t="pencil eraser shade line rect ellipse poly curve fill gradient" aria-haspopup="true" aria-expanded="false" title="Mais opções da ferramenta">Mais<span data-icon="chevd"></span></button>
+      <label class="cxs" id="dithrow" data-t="pencil fill line rect ellipse poly curve cube" title="Pontilhado"><span data-icon="grid"></span><select id="dither" aria-label="Pontilhado"><option value="0">Sem pontilhado</option><option value="1">Pontilhado 25%</option><option value="2">Pontilhado 50%</option><option value="3">Pontilhado 75%</option></select></label>
+      <button id="cmore" class="cdd" data-t="pencil eraser shade line rect ellipse poly curve fill gradient cube" aria-haspopup="true" aria-expanded="false" title="Mais opções da ferramenta">Mais<span data-icon="chevd"></span></button>
     </div>
     <div id="cmorepop" class="cpop" hidden>
       <button class="tgl" data-opt="round" data-icon="ellipse" data-t="pencil eraser shade" aria-pressed="false" title="Pincel redondo (a partir de 3 px)">Pincel redondo</button>
       <button class="tgl" data-opt="tile" data-icon="grid" aria-pressed="false" title="Modo tile: repete o quadro em volta, para texturas contínuas">Modo tile</button>
+      <div class="isorow"><button class="tgl" data-opt="iso" data-icon="iso" aria-pressed="false" title="Grade isométrica 2:1. Linha e Cubo grudam nos vértices">Grade isométrica</button><select id="isosize" aria-label="Tamanho da célula" title="Largura da célula"><option value="16">16</option><option value="32">32</option><option value="64">64</option></select></div>
+      <button class="tgl" data-opt="real" data-icon="realview" aria-pressed="false" title="Mostra o quadro em 1× e 2× num canto da tela">Tamanho real</button>
       <button id="brushimgrow" class="tgl" data-icon="close" aria-pressed="false" hidden title="Voltar ao pincel normal">Pincel da seleção</button>
     </div>
     <div id="zoombox"><button id="zundo" class="zur" data-icon="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button><button id="zredo" class="zur" data-icon="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"></button><span class="zsep zur"></span>
@@ -59,6 +62,7 @@
     <nav id="tools" aria-label="Ferramentas"></nav>
     <div id="palette2" class="pal" aria-label="Paleta"></div>
     <div id="empty" hidden><b>Tela vazia</b><span>Aperte <kbd translate="no">F</kbd> e arraste na tela para criar um quadro, ou escolha um tamanho pronto.</span><button id="emptygo" class="primary" data-icon="frame">Criar quadro</button></div>
+    <div id="realview" hidden><div class="rvh"><b>Tamanho real</b><button id="rvclose" data-icon="close" aria-label="Fechar" title="Fechar"></button></div><div class="rvb"><figure><canvas id="rv1"></canvas><span translate="no">1×</span></figure><figure><canvas id="rv2"></canvas><span translate="no">2×</span></figure></div></div>
     <div id="toast" role="status"></div>
   </main>
 
@@ -119,7 +123,8 @@
         <label class="slide"><span>Matiz</span><input id="adjh" type="range" min="-180" max="180" value="0" /><b id="adjhv">0°</b></label>
         <label class="slide"><span>Saturação</span><input id="adjs" type="range" min="-100" max="100" value="0" /><b id="adjsv">0%</b></label>
         <label class="slide"><span>Brilho</span><input id="adjl" type="range" min="-100" max="100" value="0" /><b id="adjlv">0%</b></label>
-        <div class="row"><button id="adjgo" class="primary">Aplicar</button><button id="adjinv" title="Troca cada cor pela oposta">Inverter cores</button><button id="adjout" title="Contorno de 1 px na cor atual" data-icon="ellipse">Contorno</button></div>
+        <div class="row"><button id="adjgo" class="primary">Aplicar</button><button id="adjinv" title="Troca cada cor pela oposta">Inverter cores</button></div>
+        <div class="row"><button id="adjout" title="Contorno de 1 px por fora, na cor atual" data-icon="ellipse">Contorno fora</button><button id="adjin" title="Contorno de 1 px na borda de dentro, na cor atual" data-icon="ellipse">Contorno dentro</button></div>
         </details>
       </section>
 
@@ -183,6 +188,7 @@
       <section id="s-animexp"><h4 id="aetitle">Animação</h4>
         
         <div class="row"><label class="f"><i>Escala</i><select id="gifscale"><option value="auto">Auto</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label></div>
+        <div class="checks"><label><input id="gifbg" type="checkbox" /> Com a cor de fundo</label></div>
         <div class="row"><button id="gifout" class="primary" data-icon="download">Baixar GIF</button><button id="aseanim" data-icon="code" title="Exportar .aseprite">.aseprite</button></div>
         <div class="row"><button id="godotout" data-icon="code" title="Sprite sheet e SpriteFrames (.tres) para o Godot">Exportar para Godot</button></div>
       </section>
