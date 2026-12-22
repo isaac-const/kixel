@@ -159,7 +159,6 @@ export function initUI(c: any): UI {
     const h = hexOf(S.color); if (!S.mine.includes(h)) S.mine.push(h); store.set('kixel-mine', JSON.stringify(S.mine))
     const f = curFrame(); if (f) core.change([f], [], [], () => { f.palId = 'mine' }); S.defaultPal = 'mine'; palKey = ''; renderPalette(); toast('Cor guardada em Minha paleta')
   }
-  $('ccard').onclick = e => { if (!(e.target as HTMLElement).closest('input,button')) $('cpick').click() }
   $('cpick').onclick = () => openPicker($('ccard'), { hex: hexOf(S.color), swatches: core.paletteOf(curFrame()), onInput: h => core.setColor(hex2rgba(h)), onCommit: h => core.setColor(hex2rgba(h)) })
   val('hex').onchange = () => { const v = '#' + val('hex').value.replace('#', '').trim(); if (/^#[0-9a-fA-F]{6}$/.test(v)) core.setColor(hex2rgba(v.toLowerCase())); else val('hex').value = hexOf(S.color).slice(1) }
 

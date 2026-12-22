@@ -12,7 +12,7 @@ ok('hex em maiúsculas', await pg.inputValue('#hex') === 'EF7D57')
 ok('cartão pinta o fundo com a cor', await pg.evaluate(() => getComputedStyle(document.getElementById('ccard')).backgroundColor) === 'rgb(239, 125, 87)')
 await pg.fill('#hex', '38b764'); await pg.press('#hex', 'Enter'); await pg.click('#cpick'); await pg.keyboard.press('Escape')
 ok('digitar o hex troca a cor', await pg.evaluate(() => __app.S.color.slice(0, 3).join()) === '56,183,100', await pg.evaluate(() => __app.S.color.join()))
-await pg.click('#ccard', { position: { x: 220, y: 60 } }); await pg.waitForTimeout(150)
+await pg.click('#ccard', { position: { x: 150, y: 17 } }); await pg.waitForTimeout(150)
 ok('clicar no cartão abre o seletor', await pg.evaluate(() => !!document.querySelector('.cpop canvas.sv')))
 await pg.keyboard.press('Escape'); await pg.mouse.click(120, 600)   // fora do desenho, na lista da esquerda
 

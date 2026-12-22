@@ -543,16 +543,15 @@ details.acc2{padding:0}
 #recentrow>i{margin-bottom:8px}
 
 /* cor atual como cartão, paleta em círculos e cores do quadro com barra de uso */
-#props .ccard{position:relative;height:72px;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;box-shadow:inset 0 0 0 1px #ffffff26;cursor:pointer}
+#props .ccard{position:relative;height:34px;border-radius:8px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:inset 0 0 0 1px #ffffff26}
 #props section>.ccard{margin-top:10px}#props section>#palette{margin-top:12px}
 .pal-head{display:flex;align-items:center;gap:8px}.pal-head select{min-width:0;flex:1}.pal-actions{display:flex;gap:4px;flex:none}.pal-actions button{width:30px;height:32px;min-height:32px;padding:0;border-radius:8px;background:var(--p2);border-color:#ffffff12;color:var(--mut)}.pal-actions button:hover{color:var(--ink);border-color:#ffffff2a;background:var(--p3)}.pal-actions svg{width:15px;height:15px}
-.ccard .chex{display:flex;align-items:baseline;gap:2px;cursor:text}
-.ccard .chex i{font-style:normal;font-size:16px;font-weight:600;opacity:.65}
-.ccard .chex input{width:7ch;min-width:0;background:none;border:0;outline:0;padding:0;text-align:left;font:600 16px/1.2 var(--f-ui);letter-spacing:.015em;color:inherit;text-transform:uppercase}
+.ccard .chex{position:relative;z-index:1;display:flex;align-items:baseline;gap:2px;cursor:text}
+.ccard .chex i{font-style:normal;font-size:13px;font-weight:600;opacity:.65}
+.ccard .chex input{width:7ch;min-width:0;background:none;border:0;outline:0;padding:0;text-align:left;font:600 13px/1.2 var(--f-ui);letter-spacing:.015em;color:inherit;text-transform:uppercase}
 .ccard .chex:focus-within{box-shadow:0 2px 0 currentColor}
 .ccard small{font:500 11px var(--f-ui);opacity:.75}
-.ccard .ceye{position:absolute;top:8px;right:8px;width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:8px;background:#0000001f;color:inherit}
-.ccard .ceye:hover{background:#00000038}.ccard .ceye svg{width:16px;height:16px}
+.ccard .cfill{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}.ccard .cfill:hover{background:#0000001a}
 #palette,#recent{gap:8px}
 #palette button,#recent button{border-radius:50%}
 .pal button.on{outline:2px solid #fff;outline-offset:2px}
