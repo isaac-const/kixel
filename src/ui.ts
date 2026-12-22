@@ -824,6 +824,7 @@ export function initUI(c: any): UI {
       for (const b of document.querySelectorAll<HTMLElement>('#rtabs [data-rtab]')) b.classList.toggle('on', b.dataset.rtab === rtab)
       show('r-img', rtab === 'img'); show('r-use', rtab === 'use')
     }
+    core.syncStrip()
     // barra
     $('empty').hidden = !!(doc.frames.size || doc.refs.length || doc.notes.length || doc.conts.size) || document.body.dataset.view !== 'editor'
     syncZoom()

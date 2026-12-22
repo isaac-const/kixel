@@ -1,5 +1,6 @@
 import { initTimeline } from './timeline'
 import { initDropdowns } from './dropdown'
+import { initStrip } from './strip'
 import { cfg, onCfg, applyCfg, accentAlpha, translateKey } from './settings'
 import { Doc, readPatch, writePatch, type Tag, type Blend, type Frame, type Ref, type Cont, type Note, type Patch, type Cmd, type Layer } from './doc'
 import { Renderer, type Cam } from './gl'
@@ -2298,10 +2299,11 @@ const perfInfo = () => ({ fps: renderTimes.length > 1 ? renderTimes.length : 0, 
 
 // ================================================================ início
 initDropdowns()
+let strip: ReturnType<typeof initStrip> | undefined
 const ui = initUI({
   doc, S, selSet, store, hex2rgba, hexOf, PALETTE,
   core: {
-    invalidate, touch, syncSel, selFrames, selectFrame, selectFrames, selectRef, selectCont, clearSel, selectNote, snap, commitSnap, change,
+    syncStrip: () => strip?.sync(), invalidate, touch, syncSel, selFrames, selectFrame, selectFrames, selectRef, selectCont, clearSel, selectNote, snap, commitSnap, change,
     adjustColors, invertColors, outlineAuto, colorRamp, fname, cname, flyTo, focusFrame, fitRect, fitAll, stepZoom, snapZoom, getCam: () => cam, stageSize: () => ({ w: cssW, h: cssH }),
     placeFrame, setLastPreset: (w: number, h: number) => { lastPreset = { w, h } }, deleteSelection, duplicateSelection, trimFrames, outlineInner, groupSelection, ungroup, fitContainer, reshapeFrame,
     openTimeline: (k: Cont) => timeline.open(k), setTag, tagAdd, layerSetProp, importSheet, layerAdd, layerDup, layerDel, layerMove, layerToggle, layerRename, layerSetActive, loadImage, demoImage, removeRef, traceFit, pixelateRef, pinRef,
@@ -2395,7 +2397,17 @@ const home = initHome({
   importFile: f => void importProjectFile(f),
   menu: (x, y, items) => ui.showMenu(x, y, items)
 })
-onCfg(() => { ACC = cfg.accent; invalidate() })
+strip = initStrip({
+  current: () => {
+    const sel = S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null, id = sel?.parent ?? S.selCont?.id
+    const k = id === undefined ? undefined : doc.conts.get(id), frames = k ? animFrames(k) : []
+    return k && frames.length ? { k, frames, sel } : null
+  },
+  playList: k => loopOrder(playFrames(k), effLoop(k)), pixels: f => composedPx(f, true), uploads: () => R.uploadCount,
+  pick: f => { selectFrame(f); ui.panels(true) }, add: k => { animAddFrame(k); ui.panels(true) }, reorder: (k, ids) => { setAnimOrder(k, ids); ui.panels(true) },
+  setFps: (k, v) => { k.fps = v; touch() }, openTags: k => timeline.open(k)
+})
+onCfg(() => { ACC = cfg.accent; invalidate(); strip?.sync() })
 applyCfg()
 async function route() {
   const w = location.hash.match(/^#\/w\/([\w]+)/)

@@ -1,0 +1,20 @@
+// Linha do tempo embaixo: aparece na animação, seleciona, adiciona, reordena e toca
+import { open, ok } from './harness.mjs'
+const t = await open({ lang: process.argv[2] })
+const { pg } = t
+const strip = () => pg.locator('#strip').isVisible()
+ok('quadro solto: sem linha do tempo', !(await strip()))
+await pg.evaluate(() => { const a = __app, fs = [0, 1, 2].map(i => a.newFrame(40 + i * 12, 0, 8, 8, false, 'F' + i)); a.selectFrames(fs); a.groupSelection('Anda'); a.selectFrame(fs[0]); a.ui.panels(true) })
+await pg.waitForTimeout(300)
+ok('animação: linha do tempo com 3 quadros', await strip() && await pg.locator('#strip .sf').count() === 3)
+await pg.click('#strip .sf >> nth=1')
+ok('clicar escolhe o quadro', await pg.evaluate(() => __app.S.sel.name) === 'F1' && await pg.locator('#strip .sf >> nth=1').getAttribute('aria-selected') === 'true')
+await pg.locator('#strip .sf >> nth=2').dragTo(pg.locator('#strip .sf >> nth=0'))
+ok('arrastar muda a ordem', await pg.evaluate(() => { const k = [...__app.doc.conts.values()].find(k => k.name === 'Anda'); return __app.doc.frames.get(k.order[0]).name }) === 'F2')
+await pg.click('#strip .sadd'); await pg.waitForTimeout(200)
+ok('botão + cria um quadro', await pg.locator('#strip .sf').count() === 4)
+await pg.click('#strip .splay'); await pg.waitForTimeout(500); await pg.click('#strip .splay')
+ok('tocar e pausar sem erro', t.errs.length === 0)
+await pg.click('#strip .sclose')
+ok('fechar esconde e guarda', !(await strip()) && await pg.evaluate(() => JSON.parse(localStorage.getItem('kixel-cfg')).strip === false))
+await t.done()
