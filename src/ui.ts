@@ -192,8 +192,10 @@ export function initUI(c: any): UI {
   $('mkanim').onclick = () => core.newAnimation()
   $('addcont').onclick = () => { const l = frameList(); if (l.length) core.groupSelection(); else core.setTool('container') }
   function syncZoom() { $('zlabel').textContent = Math.round(core.getCam().zoom * 100) + '%' }
+  const lit = () => { for (const id of ['cmirror', 'dither']) { const s = $<HTMLSelectElement>(id); s.parentElement!.classList.toggle('on', s.selectedIndex > 0) } }
+  for (const id of ['cmirror', 'dither']) $(id).addEventListener('change', () => queueMicrotask(lit))
   function ctxSync() {
-    for (const id of ['cmirror', 'dither']) { const s = $<HTMLSelectElement>(id); queueMicrotask(() => s.parentElement!.classList.toggle('on', s.selectedIndex > 0)) }
+    queueMicrotask(lit)
     setVal('cbrushin', String(S.brush)); setVal('copin', String(S.opacity))
     for (const b of document.querySelectorAll<HTMLElement>('.tgl[data-opt]')) b.setAttribute('aria-pressed', String(!!S.opt[b.dataset.opt as string]))
     $<HTMLSelectElement>('isosize').value = String(S.isoSize)
