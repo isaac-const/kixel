@@ -193,6 +193,7 @@ export function initUI(c: any): UI {
   $('addcont').onclick = () => { const l = frameList(); if (l.length) core.groupSelection(); else core.setTool('container') }
   function syncZoom() { $('zlabel').textContent = Math.round(core.getCam().zoom * 100) + '%' }
   function ctxSync() {
+    for (const id of ['cmirror', 'dither']) { const s = $<HTMLSelectElement>(id); queueMicrotask(() => s.parentElement!.classList.toggle('on', s.selectedIndex > 0)) }
     setVal('cbrushin', String(S.brush)); setVal('copin', String(S.opacity))
     for (const b of document.querySelectorAll<HTMLElement>('.tgl[data-opt]')) b.setAttribute('aria-pressed', String(!!S.opt[b.dataset.opt as string]))
     $<HTMLSelectElement>('isosize').value = String(S.isoSize)
@@ -689,7 +690,11 @@ export function initUI(c: any): UI {
   const clearDrop = () => { for (const e of $('tree').querySelectorAll('.dropb,.dropa,.dropi')) e.classList.remove('dropb', 'dropa', 'dropi') }
 
   // ------------------------------------------------------------ camadas do quadro selecionado
-  let layKey = '', dragLayer = 0
+  let layKey = '', dragLayer = 0, layUp = -1
+  function drawLayer(cv: HTMLCanvasElement, f: Frame, id: number) {
+    const L = f.layers?.find((q: any) => q.id === id), id2 = new ImageData(f.w, f.h); id2.data.set(L ? L.px : f.px)
+    cv.getContext('2d')!.putImageData(id2, 0, 0)
+  }
   function buildLayers(f: Frame) {
     const box = $('llist'); box.replaceChildren()
     { const act = f.layers?.find((q: any) => q.id === f.activeLayer); $<HTMLSelectElement>('lblend').value = act?.blend ?? 'normal'; $('lblend').toggleAttribute('disabled', !f.layers); $('llock').setAttribute('aria-pressed', String(!!act?.lock)); $('llock').toggleAttribute('disabled', !f.layers); val('lop').disabled = !f.layers; if (document.activeElement !== val('lop')) { val('lop').value = String(Math.round((act?.op ?? 1) * 100)); $('lopv').textContent = val('lop').value + '%' } }
@@ -697,7 +702,8 @@ export function initUI(c: any): UI {
     for (const l of [...L].reverse()) {
       const el = document.createElement('div'); el.className = 'ly' + (l.id === f.activeLayer ? ' on' : '') + (l.vis ? '' : ' off')
       const t = document.createElement('span'); t.className = 't'; t.translate = false; t.textContent = l.name
-      el.append(ab(l.vis ? 'eye' : 'eyeoff', l.vis ? 'Ocultar camada' : 'Mostrar camada', !l.vis, () => core.layerToggle(f, l.id)), t)
+      const th = document.createElement('canvas'); th.className = 'lth'; th.dataset.layer = String(l.id); th.width = f.w; th.height = f.h; drawLayer(th, f, l.id)
+      el.append(ab(l.vis ? 'eye' : 'eyeoff', l.vis ? 'Ocultar camada' : 'Mostrar camada', !l.vis, () => core.layerToggle(f, l.id)), th, t)
       el.draggable = !!f.layers
       el.ondragstart = ev => { dragLayer = l.id; ev.dataTransfer!.setData('text/plain', 'layer'); ev.dataTransfer!.effectAllowed = 'move' }
       el.ondragend = () => { dragLayer = 0; for (const q of box.querySelectorAll('.dropi')) q.classList.remove('dropi') }
@@ -777,7 +783,8 @@ export function initUI(c: any): UI {
     }
     if (f1) {
       const lk = `${f1.id}|${f1.activeLayer}|${(f1.layers ?? []).map((l: any) => l.id + l.name + l.vis + (l.op ?? 1)).join(',')}`
-      if ((lk !== layKey || force) && !document.querySelector('#llist input.ren')) { layKey = lk; buildLayers(f1) }
+      if ((lk !== layKey || force) && !document.querySelector('#llist input.ren')) { layKey = lk; layUp = core.uploadCount(); buildLayers(f1) }
+      else if (layUp !== core.uploadCount()) { layUp = core.uploadCount(); for (const cv of $('llist').querySelectorAll<HTMLCanvasElement>('canvas.lth')) drawLayer(cv, f1, Number(cv.dataset.layer)) }
     }
     // nota
     if (note) {

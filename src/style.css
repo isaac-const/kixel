@@ -613,3 +613,13 @@ h4 small{font:500 11px var(--f-ui);color:var(--mut);letter-spacing:0;margin-left
 .ccard small{pointer-events:none;padding-left:7px}
 /* folga para o contorno da cor marcada */
 #palette{padding:5px;max-height:184px;margin-inline:-1px}#recent{padding:5px}
+
+/* espelho e pontilhado: só o ícone; a lista abre ao clicar */
+#ctx .cxs.ico{position:relative;width:34px;height:30px;padding:0;gap:0;justify-content:center;border-radius:8px}
+#ctx .cxs.ico select{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0}
+#ctx .cxs.ico:hover{background:var(--p2)}
+#ctx .cxs.ico.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+#ctx .cxs.ico:focus-within{outline:2px solid var(--acc)}
+
+.ly{min-height:38px}
+.ly .lth{width:30px;height:30px;flex:none;object-fit:contain;border-radius:5px;image-rendering:pixelated;background:repeating-conic-gradient(#c2c2c6 0 25%,#9a9a9e 0 50%) 0 0/8px 8px}

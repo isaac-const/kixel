@@ -2420,5 +2420,5 @@ requestAnimationFrame(tick)
   // medir desempenho é ferramenta de desenvolvimento: só aparece com ?perf na URL
   if (!q.has('perf') && !n) $('perf').hidden = true
   if (n > 0) { spawn(n); setTimeout(async () => { await runBench(Number(q.get('s')) || 10); document.title = 'bench-pronto' }, 1500) }
-  else toast(matchMedia('(pointer:coarse)').matches ? '2 dedos movem e dão zoom · toque com 2 dedos desfaz' : 'B lápis · E borracha · G balde · F quadro · Espaço move a tela · ? atalhos')
+  else if (matchMedia('(pointer:coarse)').matches) toast('2 dedos movem e dão zoom · toque com 2 dedos desfaz')
 }
