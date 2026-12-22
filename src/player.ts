@@ -84,6 +84,8 @@ export function initPlayers(c: PlayerCtx) {
     const img = new ImageData(f.w, f.h)
     if (f.bg) { const bg = c.hex2rgba(f.bg); img.data.set(f.px); for (let o = 0; o < img.data.length; o += 4) if (img.data[o + 3] < 128) img.data.set(bg, o) } else img.data.set(f.px)
     cv.getContext('2d')!.putImageData(img, 0, 0)
+    const box = cv.parentElement?.getBoundingClientRect()
+    if (box && box.width && box.height) { const scale = Math.min(box.width / f.w, box.height / f.h); cv.style.width = `${f.w * scale}px`; cv.style.height = `${f.h * scale}px` }
   }
 
   /** Miniaturas dos frames: clique para ir até o frame, arraste para mudar a ordem. */

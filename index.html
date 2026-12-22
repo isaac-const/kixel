@@ -79,18 +79,33 @@
     <div id="props">
 
 
-      <div id="tabs" class="tabs2" role="tablist"><button data-tab="cor" class="on">Cor</button><button data-tab="quadro" id="tabq">Quadro</button><button data-tab="anim">Animação</button><button data-tab="exportar">Exportar</button></div>
-      <section id="s-color"><h4 id="ctitle">Cor</h4>
-        <div class="row"><select id="palsel" aria-label="Paleta"></select><button id="palimport" title="Importar paleta (.gpl, .hex, .pal, .txt)" aria-label="Importar paleta" data-icon="upload"></button><input id="palfile" type="file" accept=".gpl,.hex,.pal,.txt,text/plain" hidden /><button id="palramp" data-icon="blend" aria-label="Gerar rampa de tons" title="Gerar tons: 7 variações da cor atual, de sombra a luz"></button><button id="palframe" data-icon="pixelate" aria-label="Paleta do desenho" title="Pegar as cores do desenho para Minha paleta"></button><button id="paladd" title="Guardar a cor atual em Minha paleta" aria-label="Guardar a cor atual em Minha paleta" data-icon="plus"></button></div>
+      <div id="tabs" class="tabs2" role="tablist"><button data-tab="cor" class="on">Desenho</button><button data-tab="quadro" id="tabq">Quadro</button><button data-tab="anim">Animação</button><button data-tab="exportar">Exportar</button></div>
+      <div id="draw">
+      <div id="dtop">
+      <section id="s-color"><h4 id="ctitle"><button class="fold" data-fold="nocolor" aria-expanded="true">Cor</button></h4>
+        <div class="pal-head"><select id="palsel" aria-label="Paleta"></select><div class="pal-actions" role="toolbar" aria-label="Ações da paleta"><button id="palimport" title="Importar paleta" aria-label="Importar paleta" data-icon="upload"></button><input id="palfile" type="file" accept=".gpl,.hex,.pal,.txt,text/plain" hidden /><button id="palramp" data-icon="blend" aria-label="Gerar tons" title="Gerar tons"></button><button id="palframe" data-icon="pixelate" aria-label="Usar cores do quadro" title="Pegar cores do quadro"></button><button id="paladd" title="Guardar cor atual" aria-label="Guardar cor atual" data-icon="plus"></button></div></div>
+        <div id="ccard" class="ccard"><label class="chex"><i>#</i><input id="hex" value="ef7d57" maxlength="7" spellcheck="false" aria-label="Cor em hexadecimal" /></label><small id="crgb" translate="no"></small><button id="cpick" class="ceye" data-icon="sliders" aria-label="Seletor de cor" title="Abrir o seletor de cor"></button></div>
         <div id="palette" class="pal" aria-label="Cores da paleta"></div>
         <div id="recentrow" hidden><i>Cores recentes</i><div id="recent" class="pal" aria-label="Cores recentes"></div></div>
-        <div class="row cur"><button id="cpick" class="swbtn" aria-label="Seletor de cor" title="Abrir o seletor de cor"></button><label class="f m"><i>#</i><input id="hex" value="ef7d57" maxlength="7" spellcheck="false" /></label></div>
         <p id="palnote" hidden></p>
       </section>
 
-      <section id="s-sel"><h4>Cores do quadro</h4>
+      <section id="s-sel"><h4>Cores do quadro<small id="selcount" translate="no"></small></h4>
         <div id="selcols"></div>
       </section>
+
+      </div>
+      <div id="dsplit" role="separator" aria-orientation="horizontal" aria-label="Redimensionar camadas" title="Arraste para redimensionar" tabindex="0"></div>
+      <div id="dbot">
+      <section id="s-layers"><h4><button class="fold" data-fold="nolayers" aria-expanded="true">Camadas</button></h4>
+        <div id="llist" class="llist"></div>
+        <div class="row"><label class="f"><i>Mesclagem</i><select id="lblend"><option value="normal">Normal</option><option value="multiply">Multiplicar</option><option value="screen">Tela (clarear)</option><option value="overlay">Sobrepor</option><option value="add">Somar</option></select></label><button id="llock" class="tgl" data-icon="lock" aria-pressed="false" title="Travar transparência: pinta só onde já tem cor">Travar transparência</button></div>
+        <label class="slide"><span>Opacidade</span><input id="lop" type="range" min="0" max="100" value="100" /><b id="lopv">100%</b></label>
+        <div class="ibar"><button id="ladd" data-icon="plus" title="Nova camada" aria-label="Nova camada"></button><button id="ldup" data-icon="dup" title="Duplicar camada" aria-label="Duplicar camada"></button><button id="lup" data-icon="up" title="Subir" aria-label="Subir camada"></button><button id="ldown" data-icon="down" title="Descer" aria-label="Descer camada"></button><button id="lmerge" data-icon="merge" title="Mesclar com a camada de baixo" aria-label="Mesclar com a camada de baixo"></button><button id="ldel" data-icon="del" title="Excluir camada" aria-label="Excluir camada"></button></div>
+      </section>
+
+      </div>
+      </div>
 
       <section id="s-none"><h4>Nada selecionado</h4>
         <div class="row"><button id="nonenew" class="primary" data-icon="frame">Criar quadro</button></div>
@@ -100,13 +115,6 @@
         <div class="g4"><label class="f m"><i>X</i><input id="px" type="number" step="1" /></label><label class="f m"><i>Y</i><input id="py" type="number" step="1" /></label><label class="f m"><i>L</i><input id="pw" type="number" min="1" max="2048" /></label><label class="f m"><i>A</i><input id="ph" type="number" min="1" max="2048" /></label></div>
         <label class="f" id="durrow" hidden><i>Duração (ms)</i><input id="fdur" type="number" min="10" step="10" placeholder="padrão" /></label>
         <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="trim" data-icon="crop" title="Aparar: tira as bordas vazias em volta do desenho">Aparar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
-      </section>
-
-      <section id="s-layers"><h4>Camadas do quadro</h4>
-        <div id="llist" class="llist"></div>
-        <div class="row"><label class="f"><i>Mesclagem</i><select id="lblend"><option value="normal">Normal</option><option value="multiply">Multiplicar</option><option value="screen">Tela (clarear)</option><option value="overlay">Sobrepor</option><option value="add">Somar</option></select></label><button id="llock" class="tgl" data-icon="lock" aria-pressed="false" title="Travar transparência: pinta só onde já tem cor">Travar transparência</button></div>
-        <label class="slide"><span>Opacidade</span><input id="lop" type="range" min="0" max="100" value="100" /><b id="lopv">100%</b></label>
-        <div class="ibar"><button id="ladd" data-icon="plus" title="Nova camada" aria-label="Nova camada"></button><button id="ldup" data-icon="dup" title="Duplicar camada" aria-label="Duplicar camada"></button><button id="lup" data-icon="up" title="Subir" aria-label="Subir camada"></button><button id="ldown" data-icon="down" title="Descer" aria-label="Descer camada"></button><button id="lmerge" data-icon="merge" title="Mesclar com a camada de baixo" aria-label="Mesclar com a camada de baixo"></button><button id="ldel" data-icon="del" title="Excluir camada" aria-label="Excluir camada"></button></div>
       </section>
 
       <section id="s-bg"><h4>Fundo do quadro</h4>
@@ -124,7 +132,8 @@
         <label class="slide"><span>Saturação</span><input id="adjs" type="range" min="-100" max="100" value="0" /><b id="adjsv">0%</b></label>
         <label class="slide"><span>Brilho</span><input id="adjl" type="range" min="-100" max="100" value="0" /><b id="adjlv">0%</b></label>
         <div class="row"><button id="adjgo" class="primary">Aplicar</button><button id="adjinv" title="Troca cada cor pela oposta">Inverter cores</button></div>
-        <div class="row"><button id="adjout" title="Contorno de 1 px por fora, na cor atual" data-icon="ellipse">Contorno fora</button><button id="adjin" title="Contorno de 1 px na borda de dentro, na cor atual" data-icon="ellipse">Contorno dentro</button></div>
+        <h4 class="sub">Contorno</h4>
+        <div class="row"><button id="adjout" title="Contorno de 1 px por fora, na cor atual" data-icon="ellipse">Por fora</button><button id="adjin" title="Contorno de 1 px na borda de dentro, na cor atual" data-icon="ellipse">Por dentro</button></div>
         </details>
       </section>
 

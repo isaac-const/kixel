@@ -10,7 +10,7 @@ await pg.keyboard.press('Control+z'); await pg.evaluate(() => { __app.S.opt.tile
 // ---- camadas: multiplicar e travar transparência
 await pg.evaluate(() => { const a = __app, f = [...a.doc.frames.values()].find(g => g.name === 'T'); a.selectFrame(f); a.layerAdd(f)
   const L = f.layers; L[0].px.set([200, 100, 50, 255], (4 * 16 + 4) * 4); L[1].px.set([128, 128, 128, 255], (4 * 16 + 4) * 4); a.doc.composite(f); a.R.upload(a.doc, f) })
-await pg.click('#tabs [data-tab=quadro]'); await pg.waitForTimeout(200)
+await pg.click('#tabs [data-tab=cor]'); await pg.waitForTimeout(200)
 const before = await px(4, 4)
 await pg.selectOption('#lblend', 'multiply'); await pg.waitForTimeout(100)
 const after = await px(4, 4)

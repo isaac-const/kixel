@@ -130,13 +130,19 @@ export function initUI(c: any): UI {
         b.onclick = e => { if (id === 'mine' && e.shiftKey) { S.mine.splice(i, 1); store.set('kixel-mine', JSON.stringify(S.mine)); palKey = ''; renderPalette(); return } core.setColor(hex2rgba(h)) }
         pal.appendChild(b)
       })
+      if (id === 'mine') {   // em Minha paleta, o último círculo guarda a cor atual
+        const add = document.createElement('button'); add.className = 'add'; add.innerHTML = icon('plus'); add.title = 'Guardar a cor atual'; add.setAttribute('aria-label', 'Guardar a cor atual'); add.onclick = () => $('paladd').click()
+        pal.appendChild(add)
+      }
     }
     colorChanged()
   }
   function colorChanged() {
-    const h = hexOf(S.color); $('cpick').style.background = h; setVal('hex', h.slice(1))
+    const h = hexOf(S.color), card = $('ccard'); card.style.background = h; card.style.color = inkOn(S.color); setVal('hex', h.slice(1).toUpperCase()); $('crgb').textContent = S.color.slice(0, 3).join(' ')
     for (const pal of [...pals, $('recent')]) for (const b of pal.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.hex === h)
   }
+  /** Texto escuro ou claro, conforme a cor de fundo (pelo brilho percebido). */
+  const inkOn = (c: number[]) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 150 ? '#07201a' : '#ffffff')
   /** Cores usadas por último, para voltar a elas sem procurar na paleta. */
   function recentChanged() {
     const box = $('recent'); box.replaceChildren(); $('recentrow').hidden = !S.recent.length
@@ -153,7 +159,8 @@ export function initUI(c: any): UI {
     const h = hexOf(S.color); if (!S.mine.includes(h)) S.mine.push(h); store.set('kixel-mine', JSON.stringify(S.mine))
     const f = curFrame(); if (f) core.change([f], [], [], () => { f.palId = 'mine' }); S.defaultPal = 'mine'; palKey = ''; renderPalette(); toast('Cor guardada em Minha paleta')
   }
-  $('cpick').onclick = () => openPicker($('cpick'), { hex: hexOf(S.color), swatches: core.paletteOf(curFrame()), onInput: h => core.setColor(hex2rgba(h)), onCommit: h => core.setColor(hex2rgba(h)) })
+  $('ccard').onclick = e => { if (!(e.target as HTMLElement).closest('input,button')) $('cpick').click() }
+  $('cpick').onclick = () => openPicker($('ccard'), { hex: hexOf(S.color), swatches: core.paletteOf(curFrame()), onInput: h => core.setColor(hex2rgba(h)), onCommit: h => core.setColor(hex2rgba(h)) })
   val('hex').onchange = () => { const v = '#' + val('hex').value.replace('#', '').trim(); if (/^#[0-9a-fA-F]{6}$/.test(v)) core.setColor(hex2rgba(v.toLowerCase())); else val('hex').value = hexOf(S.color).slice(1) }
 
   // ------------------------------------------------------------ novo quadro (presets)
@@ -425,30 +432,34 @@ export function initUI(c: any): UI {
   function buildSelColors(frames: Frame[]) {
     const box = $('selcols'); box.replaceChildren()
     const rows: { rgba: number; n: number }[] | null = core.frameColors(frames)
+    $('selcount').textContent = rows?.length ? String(rows.length) : ''
     if (!rows) { box.innerHTML = '<p class="hint">Quadro grande demais para listar as cores.</p>'; return }
     if (!rows.length) { box.innerHTML = '<p class="hint">Sem pixels pintados.</p>'; return }
+    const max = Math.max(...rows.map(r => r.n))
     for (const row of rows.slice(0, 24)) {
       let cur = row.rgba
-      const el = document.createElement('div'); el.className = 'scol'
-      const cp = document.createElement('button'); cp.className = 'swbtn'; cp.style.background = hex6(cur); cp.setAttribute('aria-label', 'Cor'); cp.title = 'Abrir o seletor de cor'
-      const hx = document.createElement('input'); hx.className = 'hx'; hx.value = hex6(cur).slice(1); hx.maxLength = 7; hx.spellcheck = false; hx.setAttribute('aria-label', 'Hex')
-      const al = document.createElement('input'); al.className = 'al'; al.type = 'number'; al.min = '0'; al.max = '100'; al.value = String(Math.round(((cur & 255) / 255) * 100)); al.setAttribute('aria-label', 'Opacidade em %')
-      const alw = document.createElement('label'); alw.className = 'alw'; const pct = document.createElement('i'); pct.textContent = '%'; pct.translate = false; alw.append(al, pct)
-      const n = document.createElement('small'); n.textContent = row.n.toLocaleString(locale()) + ' px'; n.title = 'Quantidade de pixels com esta cor'
+      const el = document.createElement('button'); el.className = 'cq'; el.title = 'Trocar esta cor em todo o quadro'
+      const bar = document.createElement('i'); bar.className = 'bar'; bar.style.width = Math.max(6, Math.round((row.n / max) * 100)) + '%'
+      const dot = document.createElement('i'); dot.className = 'dot'
+      const hx = document.createElement('b'); hx.translate = false
+      const al = document.createElement('em'); al.translate = false; al.title = 'Opacidade'
+      const n = document.createElement('span'); n.textContent = row.n.toLocaleString(locale()) + ' px'; n.title = 'Quantidade de pixels com esta cor'
+      const paint = () => {
+        const c = hex6(cur), pct = Math.round(((cur & 255) / 255) * 100)
+        dot.style.background = c; bar.style.background = c; hx.textContent = c.slice(1).toUpperCase(); al.textContent = pct + '%'; al.hidden = pct >= 100
+      }
+      paint()
       const apply = (to: number, live: boolean) => {
         if (to === cur) return
         if (!selToken) selToken = core.recolorBegin(frames)
         core.recolorFrames(frames, cur, to); cur = to
-        if (!live) (document.activeElement as HTMLElement | null)?.blur()
-        hx.value = hex6(cur).slice(1); al.value = String(Math.round(((cur & 255) / 255) * 100)); cp.style.background = hex6(cur)
+        paint()
         if (!live) { core.recolorEnd(selToken); selToken = null; selKey = ''; panels(true) }
       }
-      cp.onclick = () => openPicker(cp, { hex: hex6(cur), alpha: cur & 255, withAlpha: true, swatches: core.paletteOf(frames[0]),
+      el.onclick = () => openPicker(el, { hex: hex6(cur), alpha: cur & 255, withAlpha: true, swatches: core.paletteOf(frames[0]),
         onInput: (h, a) => apply(rgbaOf(h, a), true),
         onCommit: (h, a) => { apply(rgbaOf(h, a), true); if (selToken) { core.recolorEnd(selToken); selToken = null } selKey = ''; panels(true) } })
-      hx.onchange = () => { const v = '#' + hx.value.replace('#', '').trim(); if (/^#[0-9a-fA-F]{6}$/.test(v)) apply(rgbaOf(v.toLowerCase(), cur & 255), false); else hx.value = hex6(cur).slice(1) }
-      al.onchange = () => { const pct = Math.max(0, Math.min(100, Number(al.value) || 0)); apply(rgbaOf(hex6(cur), Math.round((pct / 100) * 255)), false) }
-      el.append(cp, hx, alw, n); box.append(el)
+      el.append(bar, dot, hx, al, n); box.append(el)
     }
     if (rows.length > 24) { const m = document.createElement('p'); m.className = 'hint'; m.textContent = `+ ${rows.length - 24} cores menos usadas`; box.append(m) }
   }
@@ -572,7 +583,7 @@ export function initUI(c: any): UI {
   // ------------------------------------------------------------ árvore de camadas: quadros, referências e contêineres juntos
   let treeKey = '', thumbs = new Map<number, HTMLCanvasElement>()
   const noteOf = (id: number) => doc.notes.find((n: any) => n.id === id)
-  const parentOf = (k: string): number | undefined => { const id = Number(k.slice(2)); return k[0] === 'f' ? doc.frames.get(id)?.parent : k[0] === 'r' ? doc.refs.find((r: Ref) => r.id === id)?.parent : undefined }
+  const parentOf = (k: string): number | undefined => { const id = Number(k.slice(2)); return k[0] === 'f' ? doc.frames.get(id)?.parent : k[0] === 'r' ? doc.refs.find((r: Ref) => r.id === id)?.parent : k[0] === 'c' ? doc.conts.get(id)?.parent : undefined }
   const exists = (k: string) => { const id = Number(k.slice(2)); return k[0] === 'n' ? !!noteOf(id) : k[0] === 'f' ? doc.frames.has(id) : k[0] === 'r' ? doc.refs.some((r: Ref) => r.id === id) : doc.conts.has(id) }
   function drawThumb(cv: HTMLCanvasElement, f: Frame) {
     if (f.w * f.h > 262144) { if (!cv.width || cv.width === 24) { cv.width = 48; cv.height = Math.max(1, Math.round(48 * f.h / f.w)) } }
@@ -586,11 +597,11 @@ export function initUI(c: any): UI {
     const kind = key[0], id = Number(key.slice(2)), tid = Number(target.slice(2))
     const f = kind === 'f' ? doc.frames.get(id) : undefined, r = kind === 'r' ? doc.refs.find((q: Ref) => q.id === id) : undefined
     const cn = kind === 'c' ? doc.conts.get(id) : undefined
-    if (cn && target[0] === 'f' && doc.frames.get(tid)?.parent === id) return
     let destCont: Cont | undefined = pos === 'into' ? doc.conts.get(tid) : undefined
     if (!destCont && target[0] !== 'c') destCont = doc.conts.get(parentOf(target) ?? -1)
-    if (cn) destCont = undefined
-    const fr = f ? [f] : [], rf = r ? [r] : [], cs: Cont[] = [...(cn ? [cn] : []), ...(destCont ? [destCont] : [])]
+    if (cn && destCont) { let p: Cont | undefined = destCont; while (p) { if (p.id === cn.id) return; p = p.parent == null ? undefined : doc.conts.get(p.parent) } }
+    const oldParent = cn?.parent
+    const fr = f ? [f] : [], rf = r ? [r] : [], cs: Cont[] = [...new Set([...(cn ? [cn] : []), ...(destCont ? [destCont] : []), ...(oldParent != null ? [doc.conts.get(oldParent)!] : [])].filter(Boolean))]
     core.change(fr, rf, cs, () => {
       doc.dropKey(key)
       const t = doc.zorder.indexOf(target)
@@ -599,6 +610,9 @@ export function initUI(c: any): UI {
       if (item) {
         item.parent = destCont?.id
         if (destCont) { const pd = Math.max(3, Math.min(8, Math.round(Math.max(item.w, item.h) * 0.2))); const b = { x: Math.min(destCont.x, item.x - pd), y: Math.min(destCont.y, item.y - pd), x2: Math.max(destCont.x + destCont.w, item.x + item.w + pd), y2: Math.max(destCont.y + destCont.h, item.y + item.h + pd) }; destCont.x = Math.round(b.x); destCont.y = Math.round(b.y); destCont.w = Math.round(b.x2 - b.x); destCont.h = Math.round(b.y2 - b.y) }
+      } else if (cn) {
+        cn.parent = destCont?.id
+        if (destCont) { const pad = 8, x = Math.min(destCont.x, cn.x - pad), y = Math.min(destCont.y, cn.y - pad), x2 = Math.max(destCont.x + destCont.w, cn.x + cn.w + pad), y2 = Math.max(destCont.y + destCont.h, cn.y + cn.h + pad); destCont.x=x; destCont.y=y; destCont.w=x2-x; destCont.h=y2-y }
       }
     }, true)
   }
@@ -670,7 +684,7 @@ export function initUI(c: any): UI {
   }
   const dropPos = (ev: DragEvent, el: HTMLElement, kind: string): 'above' | 'below' | 'into' => {
     const r = el.getBoundingClientRect(), y = (ev.clientY - r.top) / r.height
-    if (kind === 'c' && dragKey[0] !== 'c' && y > 0.28 && y < 0.72) return 'into'
+    if (kind === 'c' && y > 0.28 && y < 0.72) return 'into'
     return y < 0.5 ? 'above' : 'below'
   }
   const clearDrop = () => { for (const e of $('tree').querySelectorAll('.dropb,.dropa,.dropi')) e.classList.remove('dropb', 'dropa', 'dropi') }
@@ -702,6 +716,21 @@ export function initUI(c: any): UI {
     }
   }
 
+  // ------------------------------------------------------------ aba Desenho: cores em cima, camadas embaixo
+  const draw_ = $('draw'), split = $('dsplit'), bot = $('dbot')
+  const setH = (h: number, save = true) => { const v = Math.round(Math.max(150, Math.min(h, draw_.clientHeight - 120))); draw_.style.setProperty('--lh', v + 'px'); if (save) store.set('kixel-lh', String(v)) }
+  { const h = Number(store.get('kixel-lh')); if (h) draw_.style.setProperty('--lh', h + 'px') }
+  split.onpointerdown = e => { e.preventDefault(); split.setPointerCapture(e.pointerId); split.onpointermove = m => setH(bot.getBoundingClientRect().bottom - m.clientY) }
+  split.onlostpointercapture = () => { split.onpointermove = null }
+  split.ondblclick = () => { draw_.style.removeProperty('--lh'); store.set('kixel-lh', '') }
+  split.onkeydown = e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); e.stopPropagation(); setH(bot.offsetHeight + (e.key === 'ArrowUp' ? 24 : -24)) }
+  for (const b of draw_.querySelectorAll<HTMLButtonElement>('[data-fold]')) {
+    const k = b.dataset.fold!
+    const apply = (on: boolean) => { draw_.classList.toggle(k, on); b.setAttribute('aria-expanded', String(!on)) }
+    apply(store.get('kixel-' + k) === '1')
+    b.onclick = () => { const on = !draw_.classList.contains(k); apply(on); store.set('kixel-' + k, on ? '1' : '') }
+  }
+
   // ------------------------------------------------------------ painel contextual
   let tab = 'cor'
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs [data-tab]')) b.onclick = () => { tab = b.dataset.tab!; panels(true) }
@@ -713,8 +742,9 @@ export function initUI(c: any): UI {
     // abas fixas: o conteúdo muda com a seleção, nunca com a ferramenta
     $('tabq').textContent = nF ? 'Quadro' : k ? 'Contêiner' : note ? 'Nota' : r ? 'Imagem' : 'Quadro'
     for (const b of document.querySelectorAll<HTMLElement>('#tabs [data-tab]')) { const on = b.dataset.tab === T; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)) }
+    $('right').classList.toggle('drawing', T === 'cor'); show('draw', T === 'cor'); show('dbot', nF === 1); show('dsplit', nF === 1)
     show('s-color', T === 'cor'); show('s-sel', T === 'cor' && tabs)
-    show('s-frame', T === 'quadro' && tabs); show('s-layers', T === 'quadro' && nF === 1); show('s-bg', T === 'quadro' && tabs); show('s-align', T === 'quadro' && nF >= 2); show('s-adjust', T === 'quadro' && tabs)
+    show('s-frame', T === 'quadro' && tabs); show('s-layers', T === 'cor' && nF === 1); show('s-bg', T === 'quadro' && tabs); show('s-align', T === 'quadro' && nF >= 2); show('s-adjust', T === 'quadro' && tabs)
     show('s-cont', T === 'quadro' && !!k); show('s-note', T === 'quadro' && !!note); show('s-ref', T === 'quadro' && !!r); show('s-none', T === 'quadro' && none); show('s-refadd', T === 'quadro' && none)
     show('s-anim', T === 'anim'); show('s-animexp', T === 'exportar' && !!ka); show('s-export', T === 'exportar' && tabs); show('s-expempty', T === 'exportar' && !tabs && !ka)
     // árvore

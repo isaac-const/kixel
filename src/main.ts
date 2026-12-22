@@ -11,7 +11,6 @@ import * as W from './workspaces'
 import * as shp from './shapes'
 import { type AseTag, buildAseprite, buildSvg, buildSheet, buildGpl, buildGodotTres, buildGodotTresMulti, serializeProject, parseProject, parseAseprite, unb64 } from './exporters'
 import '@fontsource-variable/geist'
-import '@fontsource-variable/geist-mono'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const doc = new Doc()
@@ -148,7 +147,7 @@ const focusFrame = (f: { x: number; y: number; w: number; h: number }) => flyTo(
 // ================================================================ histórico por "fotos" das propriedades
 const FK = ['x', 'y', 'name', 'bg', 'palId', 'parent', 'hidden', 'trace', 'activeLayer', 'dur'] as const
 const RK = ['x', 'y', 'w', 'h', 'opacity', 'locked', 'above', 'hidden', 'name', 'parent'] as const
-const CK = ['x', 'y', 'w', 'h', 'name', 'collapsed', 'anim', 'order', 'pmode', 'loop', 'tags'] as const
+const CK = ['x', 'y', 'w', 'h', 'name', 'parent', 'collapsed', 'anim', 'order', 'pmode', 'loop', 'tags'] as const
 const NK = ['x', 'y', 'w', 'h', 'text', 'color', 'size'] as const
 type Snap = { f: Map<number, any>; r: Map<number, any>; c: Map<number, any>; n: Map<number, any>; z?: string[] }
 const pickKeys = (o: any, keys: readonly string[]) => { const out: any = {}; for (const k of keys) out[k] = o[k]; return out }
@@ -758,7 +757,7 @@ async function openProject(file: Blob, quiet = false) {
   let d
   try { d = await parseProject(file) } catch (e) { toast('Não consegui abrir: ' + (e as Error).message); return }
   resetDoc()
-  for (const c of d.conts) { const k = doc.addCont(c.x, c.y, c.w, c.h, c.name, c.id); Object.assign(k, { collapsed: c.collapsed, anim: c.anim, fps: c.fps, speed: c.speed, paused: c.paused, order: c.order, pmode: c.pmode, loop: c.loop, tags: c.tags, tag: c.tag }) }
+  for (const c of d.conts) { const k = doc.addCont(c.x, c.y, c.w, c.h, c.name, c.id); Object.assign(k, { parent: c.parent, collapsed: c.collapsed, anim: c.anim, fps: c.fps, speed: c.speed, paused: c.paused, order: c.order, pmode: c.pmode, loop: c.loop, tags: c.tags, tag: c.tag }) }
   for (const fr of d.frames) {
     const g = doc.addFrame(fr.x, fr.y, fr.w, fr.h, fr.id)
     Object.assign(g, { name: fr.name, dur: fr.dur, bg: fr.bg, palId: fr.palId, parent: fr.parent, hidden: fr.hidden, trace: !!fr.trace, activeLayer: fr.activeLayer ?? 1 })
@@ -799,7 +798,7 @@ let mq: { x0: number; y0: number; x1: number; y1: number; add: boolean } | null 
 let lastPreset = { w: 16, h: 16 }
 let pendingFn: (() => void) | null = null, pendingTimer = 0
 let dragStart: { f: Frame; x: number; y: number }[] = [], dragSnap: Snap | null = null, dragMoved = false
-let contDrag: { c: Cont; frames: Frame[]; refs: Ref[]; cx: number; cy: number; fpos: [number, number][]; rpos: [number, number][]; snap0: Snap } | null = null
+let contDrag: { c: Cont; frames: Frame[]; refs: Ref[]; conts: Cont[]; cx: number; cy: number; fpos: [number, number][]; rpos: [number, number][]; cpos: [number, number][]; snap0: Snap } | null = null
 let refDrag: { r: Ref; ox: number; oy: number; snap0: Snap } | null = null
 type Box = { x: number; y: number; w: number; h: number }
 let rs: { kind: 'f' | 'c' | 'r' | 'n'; dir: string; o: Box; n: Box; obj: any; snap0?: Snap } | null = null
@@ -876,8 +875,9 @@ const localPx = (f: Frame, wx: number, wy: number) => ({ x: Math.floor(wx - f.x)
 
 function beginFrameDrag() { const list = selFrames(); dragStart = list.map(f => ({ f, x: f.x, y: f.y })); dragSnap = snap(list, [], []); dragMoved = false }
 function beginContDrag(c: Cont) {
-  const m = doc.members(c.id)
-  contDrag = { c, frames: m.frames, refs: m.refs, cx: c.x, cy: c.y, fpos: m.frames.map(f => [f.x, f.y]), rpos: m.refs.map(r => [r.x, r.y]), snap0: snap(m.frames, m.refs, [c]) }
+  const cs: Cont[] = [], visit = (id: number) => { for (const child of doc.conts.values()) if (child.parent === id) { cs.push(child); visit(child.id) } }; visit(c.id)
+  const all = [c, ...cs], ids = new Set(all.map(x => x.id)), fs = [...doc.frames.values()].filter(f => f.parent != null && ids.has(f.parent)), rs = doc.refs.filter(r => r.parent != null && ids.has(r.parent))
+  contDrag = { c, frames: fs, refs: rs, conts: cs, cx: c.x, cy: c.y, fpos: fs.map(f => [f.x, f.y]), rpos: rs.map(r => [r.x, r.y]), cpos: cs.map(q => [q.x, q.y]), snap0: snap(fs, rs, all) }
   dragMoved = false
 }
 function beginRefDrag(r: Ref) { refDrag = { r, ox: r.x, oy: r.y, snap0: snap([], [r], []) }; dragMoved = false }
@@ -1823,7 +1823,8 @@ ov.addEventListener('pointermove', e => {
     if (e.pointerType !== 'touch' && !S.spaceDown && S.tool !== 'hand') {
       const tools = S.tool !== 'frame' && S.tool !== 'container' && S.tool !== 'anim', hd = tools && !drawsInside(wpos.x, wpos.y) ? handleHit(sx, sy) : null
       const ph = pxHandleAt(sx, sy)
-      ov.style.cursor = ph ? CURSORS[ph] : hd ? CURSORS[hd.dir] : tools && labelHit(sx, sy) ? 'pointer' : ui.toolCursor(S.tool)
+      const pickTarget = e.altKey && (doc.hit(wpos.x, wpos.y) || doc.hitRef(wpos.x, wpos.y))
+      ov.style.cursor = pickTarget ? 'copy' : ph ? CURSORS[ph] : hd ? CURSORS[hd.dir] : tools && labelHit(sx, sy) ? 'pointer' : ui.toolCursor(S.tool)
     }
     invalidate(); return
   }
@@ -1863,6 +1864,7 @@ ov.addEventListener('pointermove', e => {
     case 'dragcont': if (contDrag) {
       const dx = Math.round(w.x - start.wx), dy = Math.round(w.y - start.wy), cd = contDrag
       cd.c.x = cd.cx + dx; cd.c.y = cd.cy + dy
+      cd.conts.forEach((q, i) => { q.x = cd.cpos[i][0] + dx; q.y = cd.cpos[i][1] + dy })
       cd.frames.forEach((f, i) => doc.moveFrame(f, cd.fpos[i][0] + dx, cd.fpos[i][1] + dy))
       cd.refs.forEach((r, i) => { r.x = cd.rpos[i][0] + dx; r.y = cd.rpos[i][1] + dy })
       dragMoved = dx !== 0 || dy !== 0
@@ -1877,7 +1879,7 @@ function finishDrag() {
     const moved = dragStart.map(d => d.f).filter(f => doc.frames.get(f.id) === f)
     reparent(moved); commitSnap(dragSnap, snap(moved, [], [])); touch()
   }
-  if (mode === 'dragcont' && contDrag && dragMoved) { commitSnap(contDrag.snap0, snap(contDrag.frames, contDrag.refs, [contDrag.c])); touch() }
+  if (mode === 'dragcont' && contDrag && dragMoved) { commitSnap(contDrag.snap0, snap(contDrag.frames, contDrag.refs, [contDrag.c, ...contDrag.conts])); touch() }
   if (mode === 'refmove' && refDrag && dragMoved) { commitSnap(refDrag.snap0, snap([], [refDrag.r], [])); touch() }
   dragSnap = null; contDrag = null; refDrag = null; dragStart = []; guides = { v: [], h: [] }
 }
@@ -1967,6 +1969,7 @@ ov.addEventListener('wheel', e => {
 let lastPasteKey = 0
 let nudgeBefore: Snap | null = null, nudgeTimer = 0, nudgeList: Frame[] = []
 window.addEventListener('keydown', e => {
+  if (e.key === 'Alt' && S.hover && ['pencil','eraser','shade','fill'].includes(S.tool) && (doc.hit(S.hover.wx,S.hover.wy) || doc.hitRef(S.hover.wx,S.hover.wy))) ov.style.cursor = 'copy'
   const tg = e.target as HTMLInputElement
   const typing = tg?.tagName === 'TEXTAREA' || (tg?.tagName === 'INPUT' && !['checkbox', 'range', 'color', 'button', 'file'].includes(tg.type))
   if (typing) { if (e.key === 'Escape' || (e.key === 'Enter' && tg.tagName === 'INPUT')) tg.blur(); return }  // Enter confirma e devolve o foco: Ctrl+Z volta a desfazer o desenho
@@ -2199,7 +2202,7 @@ function drawOverlay() {
   if (S.hover && hf && ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'poly', 'curve'].includes(S.tool) && !S.spaceDown) {
     const p = localPx(hf, S.hover.wx, S.hover.wy), half = Math.floor((S.brush - 1) / 2), a = w2s(hf.x + p.x - half, hf.y + p.y - half)
     octx.strokeStyle = '#fff'; octx.lineWidth = 1; octx.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, S.brush * z - 1, S.brush * z - 1)
-    if (S.tool === 'pencil') { octx.fillStyle = `rgba(${S.color[0]},${S.color[1]},${S.color[2]},0.55)`; octx.fillRect(a.x, a.y, S.brush * z, S.brush * z) }
+    if (S.tool === 'pencil') { octx.fillStyle = `rgba(${S.color[0]},${S.color[1]},${S.color[2]},1)`; octx.fillRect(a.x, a.y, S.brush * z, S.brush * z) }
   }
 }
 

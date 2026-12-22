@@ -1,4 +1,4 @@
-// Painel direito com abas fixas (Cor, Quadro, Animação, Exportar): o conteúdo segue a seleção, não a ferramenta
+// Painel direito com abas fixas (Desenho, Quadro, Animação, Exportar): o conteúdo segue a seleção, não a ferramenta
 import { open, ok } from './harness.mjs'
 const t = await open({ lang: process.argv[2] })
 const { pg } = t
@@ -14,7 +14,19 @@ ok('Exportar vazio explica o que fazer', await vis('s-expempty') && !(await vis(
 
 await pg.evaluate(() => { const a = __app, f = [...a.doc.frames.values()].find(g => g.name === 'T'); a.selectFrame(f); a.ui.panels(true) })
 await tab('quadro')
-ok('Quadro: propriedades, camadas e ajustar cores juntos', await vis('s-frame') && await vis('s-layers') && await vis('s-adjust'))
+ok('Quadro: propriedades e ajustar cores, sem camadas', await vis('s-frame') && await vis('s-adjust') && !(await vis('s-layers')))
+await tab('cor')
+ok('Desenho: cores e camadas juntas', await vis('s-color') && await vis('s-layers') && await vis('dsplit'))
+const lh = () => pg.evaluate(() => document.getElementById('dbot').offsetHeight)
+const h0 = await lh(), r = await pg.locator('#dsplit').boundingBox()
+await pg.mouse.move(r.x + r.width / 2, r.y + 3); await pg.mouse.down(); await pg.mouse.move(r.x + r.width / 2, r.y - 80, { steps: 4 }); await pg.mouse.up()
+ok('arrastar a divisória aumenta as camadas', await lh() > h0 + 50, `${h0} -> ${await lh()}`)
+await pg.click('[data-fold=nolayers]')
+ok('recolher Camadas', !(await vis('llist')))
+await pg.click('[data-fold=nolayers]'); await pg.click('[data-fold=nocolor]')
+ok('recolher Cor', !(await vis('palette')) && await vis('llist'))
+await pg.click('[data-fold=nocolor]')
+await tab('quadro')
 await pg.evaluate(() => { __app.setTool('fill'); __app.setTool('pencil') })
 ok('trocar de ferramenta não troca a aba', await pg.evaluate(() => document.querySelector('#tabs .on').dataset.tab === 'quadro'))
 await tab('anim')

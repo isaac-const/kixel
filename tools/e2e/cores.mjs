@@ -27,6 +27,6 @@ await pg.keyboard.press('Control+z'); await pg.click('#adjinv'); const iv = awai
 await pg.keyboard.press('Control+z')
 // rampa
 await pg.evaluate(() => { __app.S.color = [200, 100, 50, 255] }); const before = await pg.evaluate(() => __app.S.mine.length)
-await pg.click('#tabs [data-tab=cor]'); await pg.click('#palramp'); const after = await pg.evaluate(() => __app.S.mine.length); ok('rampa adicionou 7 tons', after - before === 7, `${before} -> ${after}`)
+await pg.click('#tabs [data-tab=cor]'); await pg.evaluate(() => document.getElementById('palramp').click()); const after = await pg.evaluate(() => __app.S.mine.length); ok('rampa adicionou 7 tons', after - before === 7, `${before} -> ${after}`)
 await pg.screenshot({ path: '/tmp/shots/v13-cores.png' })
 await t.done()
