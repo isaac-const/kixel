@@ -1,0 +1,20 @@
+// Configurações: cor de destaque, xadrez, lado do painel, prévia e atalhos
+import { open, ok } from './harness.mjs'
+const t = await open({ lang: process.argv[2] })
+const { pg } = t
+await pg.keyboard.press('Control+,')
+ok('Ctrl+, abre as configurações', await pg.locator('#setwin').count() === 1)
+await pg.click('[data-accent="#6ea8ff"]')
+ok('cor de destaque muda', await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()) === '#6ea8ff')
+await pg.click('[data-check=dark]'); await pg.click('[data-side=left]')
+ok('painel vai para a esquerda', (await pg.locator('#right').boundingBox()).x === 0)
+await pg.click('#setwin .sk summary'); await pg.focus('[data-key=b]'); await pg.keyboard.press('n')
+await pg.keyboard.press('Escape')
+ok('Esc fecha', await pg.locator('#setwin').count() === 0)
+await pg.evaluate(() => __app.setTool('hand')); await pg.keyboard.press('b')
+ok('a letra antiga deixa de valer', await pg.evaluate(() => __app.S.tool) === 'hand')
+await pg.keyboard.press('n')
+ok('o atalho novo escolhe o lápis', await pg.evaluate(() => __app.S.tool) === 'pencil')
+ok('a barra mostra a letra nova', await pg.textContent('#tools button[data-tool=pencil] kbd') === 'N')
+ok('escolhas ficam guardadas', await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('kixel-cfg')); return c.check === 'dark' && c.side === 'left' && c.keys.b === 'n' }))
+await t.done()

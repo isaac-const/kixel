@@ -1,5 +1,7 @@
 import { Doc, PAGE, BIG, type Cls, type Frame, type Ref } from './doc'
 
+import { cfg, CHECKS } from './settings'
+
 export type Cam = { x: number; y: number; zoom: number }
 
 const FRAME_VS = `#version 300 es
@@ -200,7 +202,7 @@ export class Renderer {
     const useFrame = () => { if (prog === 2) return; prog = 2
       gl.useProgram(this.fp); gl.bindVertexArray(this.vaoF)
       gl.uniform2f(this.uF.u_cam, cam.x, cam.y); gl.uniform1f(this.uF.u_zoom, z); gl.uniform2f(this.uF.u_res, resX, resY); gl.uniform1i(this.uF.u_tex, 0)
-      gl.uniform3f(this.uF.u_c1, 0.60, 0.60, 0.62); gl.uniform3f(this.uF.u_c2, 0.76, 0.76, 0.78); gl.uniform1f(this.uF.u_check, 2)
+      const ck = CHECKS[cfg.check]; gl.uniform3fv(this.uF.u_c1, ck.a); gl.uniform3fv(this.uF.u_c2, ck.b); gl.uniform1f(this.uF.u_check, 2)
       gl.bindBuffer(gl.ARRAY_BUFFER, this.inst) }
     // quadros e imagens juntos, na ordem de camadas; trechos seguidos de quadros da mesma página de atlas saem numa só chamada
     const vis = doc.query(vr.minx, vr.miny, vr.maxx, vr.maxy) // já exclui quadros ocultos

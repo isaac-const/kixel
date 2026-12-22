@@ -1,5 +1,6 @@
 import { initTimeline } from './timeline'
 import { initDropdowns } from './dropdown'
+import { cfg, onCfg, applyCfg, accentAlpha, translateKey } from './settings'
 import { Doc, readPatch, writePatch, type Tag, type Blend, type Frame, type Ref, type Cont, type Note, type Patch, type Cmd, type Layer } from './doc'
 import { Renderer, type Cam } from './gl'
 import { PALETTES } from './data'
@@ -1977,7 +1978,7 @@ window.addEventListener('keydown', e => {
   if (tg?.tagName === 'SELECT' && !(e.ctrlKey || e.metaKey)) return
   if (tg && (tg.tagName === 'SELECT' || tg.tagName === 'INPUT') && e.key === 'Escape') tg.blur()
   if (e.code === 'Space') { S.spaceDown = true; ov.style.cursor = 'grab'; e.preventDefault(); return }
-  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey
+  const mod = e.ctrlKey || e.metaKey, k = mod || e.shiftKey ? e.key.toLowerCase() : translateKey(e.key.toLowerCase())
   if (mod && k === 'v') { lastPasteKey = performance.now(); return }
   if (mod && k === 's') { e.preventDefault(); void saveProject(); return }
   if (mod && k === 'o') { e.preventDefault(); $<HTMLInputElement>('projfile').click(); return }
@@ -2044,7 +2045,8 @@ window.addEventListener('paste', e => {
 })
 
 // ================================================================ sobreposição 2D (grade, seleção, nomes, alças)
-const ACC = '#4de3b5', ACC_INK = '#07201a', REFC = '#ffb454', MUT = '#8d93a5'
+let ACC = cfg.accent
+const ACC_INK = '#07201a', REFC = '#ffb454', MUT = '#8d93a5'
 function label(text: string, x: number, y: number, fg: string, bg: string | null, reg?: { k: 'f' | 'c' | 'r' | 'n'; id: number }, maxW = 9999) {
   octx.font = '600 12px "Geist Variable", system-ui, sans-serif'; octx.textBaseline = 'middle'
   let t = text; while (t.length > 3 && octx.measureText(t).width > maxW - 14) t = t.slice(0, -2)
@@ -2122,11 +2124,11 @@ function drawOverlay() {
   if (rs) { const a = rectPx(rs.n), c = rs.kind === 'r' ? REFC : ACC; octx.strokeStyle = c; octx.lineWidth = 2; octx.setLineDash([6, 4]); octx.strokeRect(a.x, a.y, a.w, a.h); octx.setLineDash([]); label(`${Math.round(rs.n.w)} × ${Math.round(rs.n.h)}`, a.x + a.w / 2 - 28, a.y + a.h + 30, ACC_INK, c) }
   if (fdrag) {
     const o = { x: Math.min(fdrag.x0, fdrag.x1), y: Math.min(fdrag.y0, fdrag.y1), w: Math.abs(fdrag.x1 - fdrag.x0), h: Math.abs(fdrag.y1 - fdrag.y0) }, a = rectPx(o)
-    octx.fillStyle = 'rgba(77,227,181,0.10)'; octx.fillRect(a.x, a.y, a.w, a.h)
+    octx.fillStyle = accentAlpha(0.10); octx.fillRect(a.x, a.y, a.w, a.h)
     octx.strokeStyle = ACC; octx.lineWidth = 2; octx.strokeRect(a.x, a.y, a.w, a.h)
     label(`${o.w} × ${o.h}`, a.x + a.w / 2 - 28, a.y + a.h + 30, ACC_INK, ACC)
   }
-  if (mq) { const a = rectPx({ x: Math.min(mq.x0, mq.x1), y: Math.min(mq.y0, mq.y1), w: Math.abs(mq.x1 - mq.x0), h: Math.abs(mq.y1 - mq.y0) }); octx.fillStyle = 'rgba(77,227,181,0.08)'; octx.fillRect(a.x, a.y, a.w, a.h); octx.strokeStyle = ACC; octx.lineWidth = 1; octx.strokeRect(a.x + 0.5, a.y + 0.5, a.w, a.h) }
+  if (mq) { const a = rectPx({ x: Math.min(mq.x0, mq.x1), y: Math.min(mq.y0, mq.y1), w: Math.abs(mq.x1 - mq.x0), h: Math.abs(mq.y1 - mq.y0) }); octx.fillStyle = accentAlpha(0.08); octx.fillRect(a.x, a.y, a.w, a.h); octx.strokeStyle = ACC; octx.lineWidth = 1; octx.strokeRect(a.x + 0.5, a.y + 0.5, a.w, a.h) }
   for (const r of doc.refs) { // imagens de referência
     if (r.hidden || r.x > vr.maxx || r.x + r.w < vr.minx || r.y > vr.maxy || r.y + r.h < vr.miny) continue
     const a = rectPx(r), on = S.selRef === r
@@ -2169,7 +2171,7 @@ function drawOverlay() {
         octx.moveTo(X(-1), Y(c - 0.5)); octx.lineTo(X(f.w), Y(c + f.w / 2))
         octx.moveTo(X(-1), Y(c + 0.5)); octx.lineTo(X(f.w), Y(c - f.w / 2))
       }
-      octx.strokeStyle = 'rgba(0,0,0,0.35)'; octx.lineWidth = 2; octx.stroke(); octx.strokeStyle = 'rgba(77,227,181,0.9)'; octx.lineWidth = 1; octx.stroke(); octx.restore()   // contorno escuro: aparece no fundo claro e no escuro
+      octx.strokeStyle = 'rgba(0,0,0,0.35)'; octx.lineWidth = 2; octx.stroke(); octx.strokeStyle = accentAlpha(0.9); octx.lineWidth = 1; octx.stroke(); octx.restore()   // contorno escuro: aparece no fundo claro e no escuro
     }
   }
   drawRealView()
@@ -2203,7 +2205,7 @@ function drawOverlay() {
   if (S.hover && hf && ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'poly', 'curve'].includes(S.tool) && !S.spaceDown) {
     const p = localPx(hf, S.hover.wx, S.hover.wy), half = Math.floor((S.brush - 1) / 2), a = w2s(hf.x + p.x - half, hf.y + p.y - half)
     octx.strokeStyle = '#fff'; octx.lineWidth = 1; octx.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, S.brush * z - 1, S.brush * z - 1)
-    if (S.tool === 'pencil') { octx.fillStyle = `rgba(${S.color[0]},${S.color[1]},${S.color[2]},1)`; octx.fillRect(a.x, a.y, S.brush * z, S.brush * z) }
+    if (S.tool === 'pencil') { octx.fillStyle = `rgba(${S.color[0]},${S.color[1]},${S.color[2]},${cfg.preview / 100})`; octx.fillRect(a.x, a.y, S.brush * z, S.brush * z) }
   }
 }
 
@@ -2393,6 +2395,8 @@ const home = initHome({
   importFile: f => void importProjectFile(f),
   menu: (x, y, items) => ui.showMenu(x, y, items)
 })
+onCfg(() => { ACC = cfg.accent; invalidate() })
+applyCfg()
 async function route() {
   const w = location.hash.match(/^#\/w\/([\w]+)/)
   if (w) await enterWorkspace(w[1]); else await showHome()

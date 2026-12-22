@@ -1,3 +1,4 @@
+import { keyOf, openSettings, onCfg } from './settings'
 import { hydrateIcons, icon } from './icons'
 import { LANGS, getLang, setLang, locale, tr } from './i18n'
 import { openPicker, closePicker } from './picker'
@@ -21,6 +22,7 @@ const TOOLS: [string, string, string, string][] = [
   ['line', 'Linha', 'L', 'Linha: Shift trava o ângulo'], ['rect', 'Retângulo', 'U', 'Retângulo: Shift faz quadrado'], ['ellipse', 'Elipse', 'O', 'Elipse: Shift faz círculo'], ['poly', 'Polígono', 'P', 'Polígono'], ['curve', 'Curva', 'C', 'Curva'], ['cube', 'Cubo', 'K', 'Cubo isométrico: Shift deixa os lados iguais'], ['marquee', 'Seleção', 'M', 'Seleção de pixels'], ['-', '', '', ''],
   ['frame', 'Quadro', 'F', 'Quadro'], ['container', 'Contêiner', 'S', 'Contêiner'], ['anim', 'Animação', 'A', 'Animação: arraste sobre os quadros'], ['note', 'Nota', 'T', 'Nota']
 ]
+const TOOL_DEF = TOOLS.map(t => t[2])
 const DRAW = ['pencil', 'eraser', 'shade', 'fill', 'picker', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient', 'cube']
 const HELP: [string, [string, string][]][] = [
   ['Ferramentas', [['Selecionar', 'V'], ['Mão (ou segure Espaço)', 'H'], ['Lápis', 'B'], ['Borracha', 'E'], ['Balde', 'G'], ['Conta-gotas', 'I'], ['Linha', 'L'], ['Retângulo', 'U'], ['Elipse', 'O'], ['Polígono', 'P'], ['Curva', 'C'], ['Cubo isométrico', 'K'], ['Degradê', 'R'], ['Seleção de pixels', 'M'], ['Laço', 'Q'], ['Varinha mágica', 'W'], ['Quadro', 'F'], ['Contêiner', 'S'], ['Animação', 'A'], ['Nota', 'T']]],
@@ -84,6 +86,11 @@ export function initUI(c: any): UI {
       if (m && m !== last[g.key]) { last[g.key] = m; if (g.key !== 'sel') store.set('kixel-grp-' + g.key, m); paintGroup(g) }
     }
   }
+  const relabel = () => {
+    TOOLS.forEach((t, i) => { if (TOOL_DEF[i]) t[2] = keyOf(TOOL_DEF[i]) })
+    for (const g of GROUPS) paintGroup(g)
+    for (const [id, , key, title] of TOOLS) { if (id === '-' || groupOf(id)) continue; const b = tb.querySelector<HTMLElement>(`button[data-tool=${id}]`); if (b) { b.querySelector('kbd')!.textContent = key; b.title = `${title} (${key})` } }
+  }
   for (const [id, , key, title] of TOOLS) {
     const grp = groupOf(id)
     if (grp) {
@@ -94,6 +101,9 @@ export function initUI(c: any): UI {
       el.append(main, car); tb.appendChild(el); continue
     }
     if (id === '-') { const sp = document.createElement('span'); sp.className = 'tsep'; tb.appendChild(sp); continue } const b = document.createElement('button'); b.dataset.tool = id; b.innerHTML = icon(id) + `<kbd translate="no">${key}</kbd>`; b.title = `${title} (${key})`; b.setAttribute('aria-label', title); b.onclick = () => core.setTool(id); tb.appendChild(b) }
+  relabel(); onCfg(relabel)
+  const settings = () => openSettings(TOOLS.map((t, i) => [TOOL_DEF[i].toLowerCase(), t[1]] as [string, string]).filter(x => x[0]), toggleHelp)
+  window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); settings() } })
   const toolCursor = (t: string) => (t === 'hand' ? 'grab' : ['pencil', 'eraser', 'shade', 'fill', 'picker', 'frame', 'container', 'anim', 'note', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient', 'marquee'].includes(t) ? 'crosshair' : 'default')
   function toolChanged(t: string) {
     groupsSync(t); gClose()
@@ -401,7 +411,7 @@ export function initUI(c: any): UI {
   function toggleHelp() {
     if (helpEl) { helpEl.remove(); helpEl = null; return }
     const w = document.createElement('div'); w.id = 'helpwin'
-    w.innerHTML = `<div class="card" role="dialog" aria-label="Atalhos de teclado"><h3>Atalhos de teclado</h3><p class="s">? ou Esc fecha. No celular: 2 dedos movem e dão zoom, toque com 2 dedos desfaz.</p><div class="cols">${HELP.map(([t, rows]) => `<div><h5>${t}</h5>${rows.map(([a, k]) => `<div class="k"><span>${a}</span><kbd translate="no">${k}</kbd></div>`).join('')}</div>`).join('')}</div></div>`
+    w.innerHTML = `<div class="card" role="dialog" aria-label="Atalhos de teclado"><h3>Atalhos de teclado</h3><p class="s">? ou Esc fecha. No celular: 2 dedos movem e dão zoom, toque com 2 dedos desfaz.</p><div class="cols">${HELP.map(([t, rows]) => `<div><h5>${t}</h5>${rows.map(([a, k]) => `<div class="k"><span>${a}</span><kbd translate="no">${t === 'Ferramentas' ? keyOf(k) : k}</kbd></div>`).join('')}</div>`).join('')}</div></div>`
     w.onclick = e => { if (e.target === w) toggleHelp() }
     document.body.append(w); helpEl = w
   }
@@ -479,8 +489,7 @@ export function initUI(c: any): UI {
       { label: 'Importar .aseprite…', fn: () => val('asefile').click() }, { label: 'Importar sprite sheet…', fn: () => val('sheetfile').click() }, { sep: true, label: '' },
       { label: 'Desfazer', key: 'Ctrl+Z', fn: () => { doc.undo(); core.invalidate() } }, { label: 'Refazer', key: 'Ctrl+Shift+Z', fn: () => { doc.redo(); core.invalidate() } },
       { label: 'Selecionar tudo', key: 'Ctrl+A', fn: () => core.selectFrames([...doc.frames.values()].filter((f: Frame) => !f.hidden)) }, { label: 'Ver tudo', key: 'Shift+1', fn: () => core.fitAll() }, { sep: true, label: '' },
-      { label: 'Atalhos de teclado', key: '?', fn: () => toggleHelp() }, { sep: true, label: '' },
-      { label: 'Idioma', disabled: true }, ...LANGS.map(l => ({ label: (getLang() === l.id ? '✓  ' : '     ') + l.name, fn: () => setLang(l.id) }))
+      { label: 'Configurações…', key: 'Ctrl+,', fn: settings }, { label: 'Atalhos de teclado', key: '?', fn: () => toggleHelp() }
     ], $('homebtn'))
   }
   val('wsname').onchange = () => core.renameWs(val('wsname').value)
