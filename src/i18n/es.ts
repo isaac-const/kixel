@@ -212,6 +212,7 @@ export const ES: Record<string, string> = {
   "Redimensionar camadas": "Redimensionar capas",
   "Arraste para redimensionar": "Arrastra para redimensionar",
   "Atalhos das ferramentas": "Atajos de herramientas",
+  "Verde": "Verde",
   "Azul": "Azul",
   "Branco": "Blanco",
   "Claro": "Claro",

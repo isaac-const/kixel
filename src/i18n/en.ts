@@ -212,6 +212,7 @@ export const EN: Record<string, string> = {
   "Redimensionar camadas": "Resize layers",
   "Arraste para redimensionar": "Drag to resize",
   "Atalhos das ferramentas": "Tool shortcuts",
+  "Verde": "Green",
   "Azul": "Blue",
   "Branco": "White",
   "Claro": "Light",
