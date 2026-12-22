@@ -599,3 +599,17 @@ h4 small{font:500 11px var(--f-ui);color:var(--mut);letter-spacing:0;margin-left
 }
 /* nome da paleta inteiro ao lado dos botões */
 #props .pal-head{gap:6px}#props .pal-head select{padding:0 2px 0 6px;font-size:12px}#props .pal-actions{gap:2px}#props .pal-actions button{width:28px}
+
+/* listas de escolha do app */
+.dd{position:fixed;z-index:200;display:flex;flex-direction:column;gap:2px;padding:4px;overflow-y:auto;background:var(--p);border:1px solid #3a3d49;border-radius:10px;box-shadow:0 14px 40px #000a}
+.dd button{flex:none;justify-content:flex-start;gap:8px;min-height:30px;padding:0 10px;border:0;border-radius:7px;background:none;font-size:12.5px;white-space:nowrap}
+.dd button::before{content:"";width:12px;flex:none}
+.dd button[aria-selected=true]::before{content:"✓";color:var(--acc)}
+.dd button:hover,.dd button:focus-visible{background:var(--p2);outline:0}
+/* cartão da cor no tamanho cheio; só o campo do código é pequeno */
+#props .ccard{height:72px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;padding:8px 10px}
+.ccard .chex{align-self:flex-start;background:#0000002e;border-radius:6px;padding:2px 7px}
+.ccard .chex input{font-size:12px;width:6.6ch}.ccard .chex i{font-size:12px}
+.ccard small{pointer-events:none;padding-left:7px}
+/* folga para o contorno da cor marcada */
+#palette{padding:5px;max-height:184px;margin-inline:-1px}#recent{padding:5px}

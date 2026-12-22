@@ -1,4 +1,5 @@
 import { initTimeline } from './timeline'
+import { initDropdowns } from './dropdown'
 import { Doc, readPatch, writePatch, type Tag, type Blend, type Frame, type Ref, type Cont, type Note, type Patch, type Cmd, type Layer } from './doc'
 import { Renderer, type Cam } from './gl'
 import { PALETTES } from './data'
@@ -2294,6 +2295,7 @@ async function runBench(seconds = 10) {
 const perfInfo = () => ({ fps: renderTimes.length > 1 ? renderTimes.length : 0, idle: !dirty && !continuous && renderTimes.length <= 1, cpuMs, visible: R.visible, calls: R.drawCalls, gpu: R.rendererName, zoom: cam.zoom })
 
 // ================================================================ início
+initDropdowns()
 const ui = initUI({
   doc, S, selSet, store, hex2rgba, hexOf, PALETTE,
   core: {
