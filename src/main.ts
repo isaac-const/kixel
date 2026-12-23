@@ -104,11 +104,27 @@ function tick(t: number) {
   while (renderTimes.length && t - renderTimes[0] > 1000) renderTimes.shift()
 }
 const docked = () => document.body.classList.contains('docked')
-/** No computador, os outros quadros da animação em edição ficam apagados. */
-function neighbours(): Set<Frame> | null {
+/** No computador, os outros quadros da animação em edição ficam apagados e com metade do tamanho, encostados no lado do escolhido. */
+function neighbours(): Map<Frame, Box> | null {
   syncSel()
-  if (!docked() || S.sel?.parent === undefined || !doc.conts.get(S.sel.parent)?.anim) return null
-  return new Set(doc.members(S.sel.parent).frames.filter(f => !selSet.has(f)))
+  const s = S.sel
+  if (!docked() || s?.parent === undefined || !doc.conts.get(s.parent)?.anim) return null
+  const side = (a: number, al: number, b: number, bl: number) => a + al <= b ? 1 : a >= b + bl ? 0 : .5
+  return new Map(doc.members(s.parent).frames.filter(f => !selSet.has(f)).map(f => {
+    const w = f.w / 2, h = f.h / 2
+    return [f, { x: f.x + w * side(f.x, f.w, s.x, s.w), y: f.y + h * side(f.y, f.h, s.y, s.h), w, h }]
+  }))
+}
+/** Passa para outro quadro da mesma animação; no computador a tela acompanha, e o escolhido fica no lugar do anterior. */
+function goSibling(f: Frame) {
+  const s = S.sel
+  selectFrame(f)
+  if (docked() && s && s !== f && s.parent !== undefined && s.parent === f.parent) { cam.x += f.x - s.x; cam.y += f.y - s.y; invalidate() }
+}
+/** Quadro sob o ponto, contando que um vizinho apagado ocupa só o retângulo menor que aparece. */
+function hitShown(wx: number, wy: number) {
+  const f = doc.hit(wx, wy), d = f && R.dim?.get(f)
+  return d && !(wx >= d.x && wx < d.x + d.w && wy >= d.y && wy < d.y + d.h) ? null : f
 }
 function resize() {
   const st = $('stage'); cssW = Math.max(1, st.clientWidth); cssH = Math.max(1, st.clientHeight)
@@ -838,7 +854,7 @@ function handlePoints(o: Box, corners: boolean) {
 }
 const DRAW_TOOLS = ['pencil', 'eraser', 'shade', 'fill', 'line', 'rect', 'ellipse', 'poly', 'curve', 'gradient']
 /** Ferramenta de desenho sobre um quadro: o pixel da borda é desenhado, não vira alça de redimensionar. */
-const drawsInside = (wx: number, wy: number) => DRAW_TOOLS.includes(S.tool) && !!doc.hit(wx, wy)
+const drawsInside = (wx: number, wy: number) => DRAW_TOOLS.includes(S.tool) && !!hitShown(wx, wy)
 function handleHit(sx: number, sy: number): { kind: 'f' | 'c' | 'r' | 'n'; obj: any; dir: string } | null {
   const t = handleTarget(); if (!t) return null
   const pts = handlePoints(t.obj, t.kind === 'r')
@@ -1725,7 +1741,7 @@ ov.addEventListener('pointerdown', e => {
   const w = s2w(sx, sy); start = { sx, sy, cx: cam.x, cy: cam.y, wx: w.x, wy: w.y }
   dragMoved = false; anim = null
   if (e.button === 1) { e.preventDefault(); mode = 'pan'; return }
-  if (e.button === 2 && !((S.tool === 'pencil' || S.tool === 'eraser') && doc.hit(w.x, w.y))) { mode = 'ignore'; return }   // botão direito abre o menu (nos pincéis, sobre um quadro, apaga)
+  if (e.button === 2 && !((S.tool === 'pencil' || S.tool === 'eraser') && hitShown(w.x, w.y))) { mode = 'ignore'; return }   // botão direito abre o menu (nos pincéis, sobre um quadro, apaga)
   if (S.spaceDown || S.tool === 'hand') { mode = 'pan'; return }
   syncSel()
   const free = S.tool !== 'frame' && S.tool !== 'container' && S.tool !== 'anim'
@@ -1745,8 +1761,9 @@ ov.addEventListener('pointerdown', e => {
     invalidate(); ui.panels(true); return
   }
   const nh = free ? noteHitW(w.x, w.y) : null
-  if (nh && !doc.hit(w.x, w.y)) { selectNote(nh); noteDrag = { n: nh, ox: nh.x, oy: nh.y, snap0: snap([], [], [], false, [nh]), moved: false }; mode = 'notemove'; invalidate(); ui.panels(true); return }
-  const f = doc.hit(w.x, w.y)
+  if (nh && !hitShown(w.x, w.y)) { selectNote(nh); noteDrag = { n: nh, ox: nh.x, oy: nh.y, snap0: snap([], [], [], false, [nh]), moved: false }; mode = 'notemove'; invalidate(); ui.panels(true); return }
+  const f = hitShown(w.x, w.y)
+  if (f && R.dim?.has(f) && !['select', 'frame', 'container', 'anim'].includes(S.tool)) { goSibling(f); mode = 'ignore'; invalidate(); ui.panels(true); return }   // no vizinho apagado, o primeiro clique só o escolhe
   if (e.altKey && e.button === 0 && ALT_PICK.has(S.tool)) {   // Alt + clique: conta-gotas rápido, sem trocar de ferramenta
     if (f) { const p = localPx(f, w.x, w.y); pick(f, p.x, p.y) } else { const r = doc.hitRef(w.x, w.y); if (r) pickRef(r, w.x, w.y) }
     mode = 'ignore'; invalidate(); return
@@ -1936,7 +1953,7 @@ ov.addEventListener('pointerleave', () => { showCoord(NaN, NaN); if (!ptrs.size)
 function contextAt(clientX: number, clientY: number, touch = false) {
   const rc = ov.getBoundingClientRect(), sx = clientX - rc.left, sy = clientY - rc.top, w = s2w(sx, sy)
   if (mode === 'gesture' || mode === 'stroke') return
-  const f = doc.hit(w.x, w.y)
+  const f = hitShown(w.x, w.y)
   if (f && (S.tool === 'pencil' || S.tool === 'eraser')) return   // nos pincéis, o botão direito apaga
   const lb = labelHit(sx, sy)
   if (lb) { if (lb.k === 'f') { const q = doc.frames.get(lb.id)!; if (!selSet.has(q)) selectFrame(q) } else if (lb.k === 'c') selectCont(doc.conts.get(lb.id)!); else if (lb.k === 'n') selectNote(doc.notes.find(q => q.id === lb.id)!); else selectRef(doc.refs.find(q => q.id === lb.id)!) }
@@ -1964,7 +1981,7 @@ ov.addEventListener('dblclick', e => {
   const lb = labelHit(sx, sy)
   if (lb?.k === 'n') { ui.editNote(lb.id); return }
   if (lb) { ui.renameOnStage(lb.k, lb.id, lb.x, lb.y + 2, Math.max(130, lb.w)); return }
-  const w = s2w(sx, sy), f = doc.hit(w.x, w.y)
+  const w = s2w(sx, sy), f = hitShown(w.x, w.y)
   if (f && S.tool === 'select') focusFrame(f)
 })
 let wheelAcc = 0, snapT = 0
@@ -2111,7 +2128,7 @@ function drawOverlay() {
     label(cname(c), r.x, r.y - 4, on ? ACC_INK : '#cfd3de', on ? ACC : '#2a2c37', { k: 'c', id: c.id }, Math.max(80, r.w))
     if (on) for (const p of Object.values(handlePoints(c, false))) handle(p[0], p[1])
   }
-  const hf = S.hover ? doc.hit(S.hover.wx, S.hover.wy) : null
+  const under = S.hover ? doc.hit(S.hover.wx, S.hover.wy) : null, hf = under && R.dim?.has(under) ? null : under
   const gridFrames = new Set<Frame>(selSet); if (hf) gridFrames.add(hf)
   if (z >= 10) for (const f of gridFrames) {
     if (f.w * f.h > 40000) continue
@@ -2121,7 +2138,7 @@ function drawOverlay() {
     octx.stroke()
   }
   const near = doc.query(vr.minx, vr.miny, vr.maxx, vr.maxy)   // nomes dos quadros (clicáveis)
-  if (z >= 1 && near.length <= 150) for (const f of near) { const a = rectPx(f); label(fname(f), a.x, a.y - 4, selSet.has(f) ? ACC : MUT, null, { k: 'f', id: f.id }, Math.max(70, a.w)) }
+  if (z >= 1 && near.length <= 150) for (const f of near) { const a = rectPx(R.dim?.get(f) ?? f); label(fname(f), a.x, a.y - 4, selSet.has(f) ? ACC : MUT, null, { k: 'f', id: f.id }, Math.max(70, a.w)) }
   else for (const f of selSet) { const a = rectPx(f); label(fname(f), a.x, a.y - 4, ACC, null, { k: 'f', id: f.id }, Math.max(70, a.w)) }
   for (const f of selSet) { const a = rectPx(f); octx.strokeStyle = ACC; octx.lineWidth = 2; octx.strokeRect(a.x - 1, a.y - 1, a.w + 2, a.h + 2) }
   if (selSet.size === 1 && S.sel && !(rs && rs.kind === 'f')) {
@@ -2171,7 +2188,7 @@ function drawOverlay() {
   }
   if (S.opt.iso) {   // grade isométrica 2:1: só guia, não vai para o desenho nem para a exportação
     const fs = new Set<Frame>(); if (S.sel && doc.frames.get(S.sel.id) === S.sel) fs.add(S.sel)
-    const hv = S.hover && doc.hit(S.hover.wx, S.hover.wy); if (hv) fs.add(hv)
+    const hv = S.hover && doc.hit(S.hover.wx, S.hover.wy); if (hv && !R.dim?.has(hv)) fs.add(hv)
     for (const f of fs) {
       const a = rectPx(f), z = cam.zoom, ch = S.isoSize / 2
       if (S.isoSize * z < 6) continue
@@ -2227,7 +2244,7 @@ const ALT_PICK = new Set(['pencil', 'eraser', 'fill', 'line', 'rect', 'ellipse',
 let coordTxt = ''
 /** Mostra a posição do pixel sob o cursor no quadro (como no Aseprite). */
 function showCoord(wx: number, wy: number) {
-  const f = doc.hit(wx, wy), p = f ? localPx(f, wx, wy) : null, t = p ? `${p.x}, ${p.y}` : ''
+  const g = doc.hit(wx, wy), f = g && !R.dim?.has(g) ? g : null, p = f ? localPx(f, wx, wy) : null, t = p ? `${p.x}, ${p.y}` : ''
   if (t === coordTxt) return
   coordTxt = t; const el = document.getElementById('zcoord')!; el.textContent = t; el.hidden = !t
 }
@@ -2421,7 +2438,7 @@ strip = initStrip({
     return frames.length ? { k, frames, sel } : null
   },
   playList: k => loopOrder(playFrames(k), effLoop(k)), pixels: f => composedPx(f, true), uploads: () => R.uploadCount,
-  pick: f => { selectFrame(f); ui.panels(true) }, add: k => { animAddFrame(k); ui.panels(true) },
+  pick: f => { goSibling(f); ui.panels(true) }, add: k => { animAddFrame(k); ui.panels(true) },
   reorder: (k, ids) => {
     // com tags, só os quadros da animação ativa trocam de lugar entre si
     const moved = new Set(ids); let n = 0
@@ -2430,8 +2447,8 @@ strip = initStrip({
   setFps: (k, v) => { k.fps = v; touch(); ui.panels(true) }, openTags: k => timeline.open(k),
   anims: () => [...doc.conts.values()].filter(k => k.anim || k === S.selCont || k.id === S.sel?.parent).flatMap(k => {
     const all = animFrames(k)
-    if (!k.tags?.length) return all.length ? [{ k, frames: all, name: cname(k), on: true, pick: () => selectFrame(all[0]) }] : []
-    return k.tags.map(t => { const frames = all.filter(f => t.ids.includes(f.id)); return { k, frames, name: t.name, on: k.tag === t.id, pick: () => { setTag(k, t.id); selectFrame(frames[0]) } } }).filter(a => a.frames.length)
+    if (!k.tags?.length) return all.length ? [{ k, frames: all, name: cname(k), on: true, pick: () => goSibling(all[0]) }] : []
+    return k.tags.map(t => { const frames = all.filter(f => t.ids.includes(f.id)); return { k, frames, name: t.name, on: k.tag === t.id, pick: () => { setTag(k, t.id); goSibling(frames[0]) } } }).filter(a => a.frames.length)
   }),
   shown: () => (S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null),
   newAnim: () => { newAnimation(); ui.panels(true) },

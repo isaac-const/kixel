@@ -77,8 +77,8 @@ export class Renderer {
   drawCalls = 0
   visible = 0
   checkOpaque = true
-  /** Quadros desenhados apagados e sem xadrez. */
-  dim: Set<Frame> | null = null
+  /** Quadros desenhados apagados, sem xadrez, no retângulo menor indicado. */
+  dim: Map<Frame, { x: number; y: number; w: number; h: number }> | null = null
 
   constructor(public canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: true, powerPreference: 'high-performance' })
@@ -225,12 +225,12 @@ export class Renderer {
       useFrame()
       const f0 = seq[a] as Frame, b = this.buf; let o = 0
       for (let q = a; q < e; q++) {
-        const f = seq[q] as Frame
-        if (f.cls === BIG) { b[o++] = f.x; b[o++] = f.y; b[o++] = f.w; b[o++] = f.h; b[o++] = 0; b[o++] = 0; b[o++] = 1; b[o++] = 1; o = packBg(b, o, f, !!this.dim?.has(f)); continue }
+        const f = seq[q] as Frame, d = this.dim?.get(f), r = d ?? f
+        if (f.cls === BIG) { b[o++] = r.x; b[o++] = r.y; b[o++] = r.w; b[o++] = r.h; b[o++] = 0; b[o++] = 0; b[o++] = 1; b[o++] = 1; o = packBg(b, o, f, !!d); continue }
         const { sx, sy } = doc.slotRect(f.cls, f.slot)
-        b[o++] = f.x; b[o++] = f.y; b[o++] = f.w; b[o++] = f.h
+        b[o++] = r.x; b[o++] = r.y; b[o++] = r.w; b[o++] = r.h
         b[o++] = sx / PAGE; b[o++] = sy / PAGE; b[o++] = (sx + f.w) / PAGE; b[o++] = (sy + f.h) / PAGE
-        o = packBg(b, o, f, !!this.dim?.has(f))
+        o = packBg(b, o, f, !!d)
       }
       gl.bufferData(gl.ARRAY_BUFFER, b.subarray(0, o), gl.STREAM_DRAW)
       gl.bindTexture(gl.TEXTURE_2D, f0.cls === BIG ? this.bigTexture(f0) : this.tex(f0.cls, f0.page))
