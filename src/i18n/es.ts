@@ -788,5 +788,9 @@ export const ES: Record<string, string> = {
   'Luz e sombra': 'Luz y sombra',
   'Cor base': 'Color base',
   'Parado': 'Quieto',
-  'Pulo': 'Salto'
+  'Pulo': 'Salto',
+  'moeda': 'moneda',
+  'coração': 'corazón',
+  'pedra': 'piedra',
+  'Ideias de cor': 'Ideas de color'
 }

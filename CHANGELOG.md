@@ -12,7 +12,9 @@ Todas as mudanças importantes do Kixel ficam aqui. O formato segue o [Keep a Ch
 
 ### Alterado
 - Visual novo no computador: barra única em cima, objetos agrupados com busca, cor aberta no painel, barra "No quadro", camadas compactas e xadrez escuro. Quadro, Animação e Exportar abrem sob demanda.
-- Projeto novo começa com o broto de exemplo, com as animações Parado e Pulo.
+- Projeto novo começa com o broto de exemplo (animações Parado e Pulo), uma moeda, um coração, uma pedra, um esboço de referência e uma nota.
+- No computador, os outros quadros da animação em edição ficam apagados e sem xadrez, e o contorno da animação só aparece quando ela é escolhida.
+- A régua da linha do tempo marca de 125 em 125 ms.
 - Ícone do onion skin.
 
 ## [1.0.0] - 2026-11-24

@@ -125,7 +125,13 @@ export function initStrip(c: StripCtx) {
         const b = document.createElement('button'); b.className = 'sf'; b.dataset.id = String(f.id); b.setAttribute('role', 'option'); b.draggable = true
         const d = durOf(k, f); b.style.width = Math.max(68, Math.min(420, Math.round(d * .68))) + 'px'
         const r = document.createElement('i'), cv = document.createElement('canvas'), n = document.createElement('span')
-        r.textContent = String(Math.round(at)); r.translate = false; n.textContent = `${Math.round(d)} ms`; n.translate = false; at += d
+        r.translate = false; n.textContent = `${Math.round(d)} ms`; n.translate = false
+        // régua de 125 em 125 ms; abre o passo quando os números não cabem
+        let step = 125; while (step / d * parseInt(b.style.width) < 36) step *= 2
+        for (let t = Math.ceil(at / step - 1e-6) * step; t < at + d - 1e-6; t += step) {
+          const m = document.createElement('b'); m.textContent = String(t); m.style.left = `${Math.max(0, (t - at) / d * 100)}%`; r.append(m)
+        }
+        at += d
         b.append(r, cv, n)
         b.onclick = () => { stop(); const cur = c.current(), g = cur?.frames.find(x => x.id === f.id); if (g) c.pick(g) }
         b.ondragstart = e => { drag = f.id; e.dataTransfer!.setData('text/plain', 'frame'); e.dataTransfer!.effectAllowed = 'move' }

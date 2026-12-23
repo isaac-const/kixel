@@ -127,10 +127,11 @@ export function initUI(c: any): UI {
   let palKey = ''
   function renderPalette() {
     const f = curFrame(), id = f?.palId ?? S.defaultPal, colors: string[] = core.paletteById(id)
-    const key = `${id}|${colors.join(',')}|${S.mine.length}`
+    const wide = document.body.classList.contains('docked')
+    const key = `${id}|${colors.join(',')}|${S.mine.length}|${wide}`
     if (key === palKey) return
     palKey = key
-    palsel.replaceChildren(); for (const p of PALETTES) { const o = new Option(`${p.name} · ${p.colors.length}`, p.id); o.translate = false; palsel.add(o) }; palsel.add(new Option(`Minha paleta · ${S.mine.length}`, 'mine')); palsel.value = id
+    palsel.replaceChildren(); for (const p of PALETTES) { const o = new Option(wide ? p.name : `${p.name} · ${p.colors.length}`, p.id); o.translate = false; palsel.add(o) }; palsel.add(new Option(`Minha paleta · ${S.mine.length}`, 'mine')); palsel.value = id
     const info = PALETTES.find(p => p.id === id)
     $('palnote').textContent = (id === 'mine' ? '+ guarda a cor atual. Shift + clique tira uma cor. ' : info ? info.note + '. ' : '') + 'Cada quadro tem sua paleta.'
     palsel.title = $('palnote').textContent || ''
@@ -648,11 +649,18 @@ export function initUI(c: any): UI {
       } else if (kind === 'n') {
         const n = noteOf(id)!; on = S.selNote === n
         const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = icon('note'); el.append(ic)
+        if (document.body.classList.contains('docked')) { const th = document.createElement('span'); th.className = 'nth'; th.style.background = n.color; el.append(th); el.classList.add('hasnth') }
       } else if (kind === 'r') {
         const r = doc.refs.find((q: Ref) => q.id === id)!; on = S.selRef === r; off = !!r.hidden; extra = `${r.nw}×${r.nh}`
         const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = icon('image'); el.append(ic)
+        if (document.body.classList.contains('docked')) {
+          const cv = document.createElement('canvas'); cv.width = 72; cv.height = Math.max(1, Math.round(72 * r.src.height / r.src.width))
+          cv.getContext('2d')!.drawImage(r.src, 0, 0, cv.width, cv.height); el.append(cv); el.classList.add('hasnth')
+        }
       } else {
-        const cn = doc.conts.get(id)!; on = S.selCont === cn
+        const cn = doc.conts.get(id)!
+        // fechado, o contêiner aparece escolhido quando o quadro em edição é um dos dele
+        on = S.selCont === cn || (document.body.classList.contains('docked') && !!cn.collapsed && S.sel?.parent === id)
         const ch = document.createElement('span'); ch.className = 'ic'; ch.innerHTML = icon(cn.collapsed ? 'chevr' : 'chevd'); ch.style.cursor = 'pointer'
         ch.onclick = e => { e.stopPropagation(); core.change([], [], [cn], () => { cn.collapsed = !cn.collapsed }) }
         const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = icon(cn.anim ? 'film' : 'folder'); el.append(ch, ic)

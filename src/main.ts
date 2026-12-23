@@ -95,12 +95,20 @@ function tick(t: number) {
   if (benchOn && lastT) benchDt.push(t - lastT)
   lastT = t
   const t0 = performance.now()
+  R.dim = neighbours()
   R.render(doc, cam)
   drawOverlay()
   if (benchOn) { R.sync(); benchCost.push(performance.now() - t0) }
   cpuMs = cpuMs * 0.9 + (performance.now() - t0) * 0.1
   renderTimes.push(t)
   while (renderTimes.length && t - renderTimes[0] > 1000) renderTimes.shift()
+}
+const docked = () => document.body.classList.contains('docked')
+/** No computador, os outros quadros da animação em edição ficam apagados. */
+function neighbours(): Set<Frame> | null {
+  syncSel()
+  if (!docked() || S.sel?.parent === undefined || !doc.conts.get(S.sel.parent)?.anim) return null
+  return new Set(doc.members(S.sel.parent).frames.filter(f => !selSet.has(f)))
 }
 function resize() {
   const st = $('stage'); cssW = Math.max(1, st.clientWidth); cssH = Math.max(1, st.clientHeight)
@@ -2091,13 +2099,14 @@ function drawOverlay() {
   octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, cssW, cssH)
   labelRects = []
   const z = cam.zoom, vr = R.viewRect(cam)
-  { let step = 16; while (step * z < 28) step *= 2   // grade de "+" no fundo, discreta
+  if (!docked()) { let step = 16; while (step * z < 28) step *= 2   // grade de "+" no fundo, discreta
     const x0 = Math.floor(vr.minx / step) * step, y0 = Math.floor(vr.miny / step) * step
     octx.fillStyle = 'rgba(141,147,165,0.2)'
     for (let wx = x0; wx <= vr.maxx; wx += step) for (let wy = y0; wy <= vr.maxy; wy += step) { if (R.visible < 300 && (doc.hit(wx + 0.01, wy + 0.01) || doc.hitRef(wx + 0.01, wy + 0.01))) continue; const p = w2s(wx, wy), X = Math.round(p.x), Y = Math.round(p.y); octx.fillRect(X - 3, Y, 7, 1); octx.fillRect(X, Y - 3, 1, 7) } }
   for (const c of doc.conts.values()) { // contêineres
     if (c.x > vr.maxx || c.x + c.w < vr.minx || c.y > vr.maxy || c.y + c.h < vr.miny) continue
     const r = rectPx(c), on = S.selCont === c
+    if (docked() && c.anim && !on) continue   // no computador a animação só ganha contorno quando é escolhida
     octx.strokeStyle = on ? ACC : 'rgba(141,147,165,0.55)'; octx.lineWidth = on ? 2 : 1; octx.setLineDash(on ? [] : [6, 4]); octx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h); octx.setLineDash([])
     label(cname(c), r.x, r.y - 4, on ? ACC_INK : '#cfd3de', on ? ACC : '#2a2c37', { k: 'c', id: c.id }, Math.max(80, r.w))
     if (on) for (const p of Object.values(handlePoints(c, false))) handle(p[0], p[1])
@@ -2457,9 +2466,10 @@ resize()
 void document.fonts.load('600 12px "Geist Variable"').then(() => invalidate())
 function makeStarter() {
   if (/[?&]fresh=1/.test(location.search)) return testStarter()
+  starterExtras()
   // o broto: mascote de exemplo, com as animações "Parado" e "Pulo" e cinco camadas
   const made = brotoFrames().map((layers, i) => {
-    const f = newFrame(i * 36, 0, 32, 32, false, `broto_${i + 1}`)
+    const f = newFrame(i * 33, 0, 32, 32, false, `broto_${i + 1}`)
     f.layers = layers.map((l, n) => {
       const px = new Uint8Array(32 * 32 * 4)
       for (const [x, y, c] of l.dots) { px.set(hex2rgba(c), (y * 32 + x) * 4); f.px.set(hex2rgba(c), (y * 32 + x) * 4) }
@@ -2475,6 +2485,48 @@ function makeStarter() {
     k.tag = 2
   }
   selectFrame(made[2]); doc.clearHistory(); $('toast').classList.remove('show')
+  if (!S.recent.length) {   // só preenche as cores recentes de quem ainda não tem nenhuma
+    S.recent = ['#ef7d57', '#38b764', '#1a1c2c', '#a7f070', '#257179', '#f4f4f4', '#ffcd75', '#41a6f6']
+    store.set('kixel-recent', JSON.stringify(S.recent)); ui.recentChanged()
+  }
+}
+/** O que acompanha o broto num espaço novo: moeda, coração, pedra, esboço e nota, abaixo da área de trabalho. */
+function starterExtras() {
+  const art = (name: string, x: number, rows: string[], colors: Record<string, string>) => {
+    const f = newFrame(x, 88, 8, 8, false, name)
+    rows.forEach((row, y) => [...row].forEach((ch, i) => { if (colors[ch]) f.px.set(hex2rgba(colors[ch]), (y * 8 + i) * 4) }))
+    R.upload(doc, f); return f
+  }
+  const ink = '#1a1c2c'
+  art(tr('pedra'), 80, ['........', '........', '..kkk...', '.kllgkk.', 'klgggggk', 'kgggggdk', 'kggdddgk', '.kkkkkk.'], { k: ink, l: '#94b0c2', g: '#566c86', d: '#333c57' })
+  art(tr('coração'), 64, ['........', '.kk..kk.', 'krwkkrrk', 'krrrrrrk', 'krrrrrrk', '.krrrrk.', '..krrk..', '...kk...'], { k: ink, r: '#b13e53', w: '#f4f4f4' })
+  const gold = { k: ink, y: '#ffcd75', o: '#ef7d57' }
+  const turns = [   // a moeda girando
+    ['..kkkk..', '.kyyyyk.', 'kyyooyyk', 'kyoyyoyk', 'kyoyyoyk', 'kyyooyyk', '.kyyyyk.', '..kkkk..'],
+    ['...kk...', '..kyyk..', '.kyooyk.', '.kyoyyk.', '.kyoyyk.', '.kyooyk.', '..kyyk..', '...kk...'],
+    ['...kk...', '...yo...', '...yo...', '...yo...', '...yo...', '...yo...', '...yo...', '...kk...'],
+    ['...kk...', '..kyyk..', '.kyooyk.', '.kyyoyk.', '.kyyoyk.', '.kyooyk.', '..kyyk..', '...kk...']]
+  selectFrames(turns.map((rows, i) => art(`${tr('moeda')}_${i + 1}`, i * 12, rows, gold)))
+  const coin = groupSelection(tr('moeda'))
+  if (coin) { coin.collapsed = true; coin.fps = 8 }   // sem prévia ligada: a lista de animações fica só com as do sprite aberto
+  doc.addRef(sketch(), 'esboco.png', 0, 108, 40, 34)
+  doc.addNote(48, 108, tr('Ideias de cor'), NOTE_COLORS[0], undefined, 32, 18)
+}
+/** Esboço de exemplo (arte própria), desenhado na hora para servir de referência. */
+function sketch() {
+  const cv = document.createElement('canvas'); cv.width = 200; cv.height = 170
+  const x = cv.getContext('2d')!
+  const path = (d: string, fill: string | null, line: string, w: number) => {
+    const p = new Path2D(d); if (fill) { x.fillStyle = fill; x.fill(p) }
+    x.strokeStyle = line; x.lineWidth = w; x.lineCap = 'round'; x.stroke(p)
+  }
+  path('M30 130c-8-45 22-86 70-86s78 41 70 86c-2 14-24 20-70 20s-68-6-70-20z', '#86c98f', '#2f4a3a', 3)
+  path('M100 44c0-12 3-18 8-24m-6 12c10-16 30-16 36-10-8 12-24 16-36 10zm-6 4c-8-12-24-13-30-8 6 10 20 13 30 8z', '#b7dd7a', '#2f4a3a', 3)
+  for (const cx of [78, 122]) { x.fillStyle = '#22303a'; x.beginPath(); x.ellipse(cx, 95, 7, 11, 0, 0, Math.PI * 2); x.fill() }
+  path('M88 116q12 11 24 0', null, '#22303a', 3)
+  path('M52 112h14M134 112h14', null, '#e0806a', 6)
+  path('M46 80q8-22 34-28', null, '#eef7e8', 7)
+  return cv
 }
 /** Nos testes automáticos (?fresh=1) o exemplo é um quadrinho perto da origem, que não atrapalha as medidas. */
 function testStarter() {

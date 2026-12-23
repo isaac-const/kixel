@@ -22,12 +22,13 @@ void main(){
   vec4 t = texture(u_tex, v_uv);
   vec2 q = floor(v_local * v_size / u_check);   // o xadrez nasce no canto do quadro e anda junto com ele
   vec3 bg = mix(u_c1, u_c2, mod(q.x + q.y, 2.0));
-  if (v_bg.a > 1.5) o = vec4(mix(v_bg.rgb, t.rgb, t.a), 1.0);
-  else if (v_bg.a > 0.5) o = vec4(t.rgb * t.a, t.a);
+  float mode = mod(v_bg.a, 4.0); bool faded = v_bg.a > 3.5;   // +4 = quadro vizinho da animação, apagado
+  if (mode > 1.5) o = vec4(mix(v_bg.rgb, t.rgb, t.a), 1.0);
+  else if (mode > 0.5 || faded) o = vec4(t.rgb * t.a, t.a);
   else o = vec4(mix(bg, t.rgb, t.a), 1.0);
   vec2 ls = v_local * v_size; vec2 e2 = min(ls, v_size - ls);
   float line = (1.0 - step(1.0, min(e2.x, e2.y) * u_zoom)) * 0.2 * smoothstep(0.35, 1.2, u_zoom);
-  o = o * (1.0 - line) + vec4(vec3(line), line);
+  if (faded) o *= 0.55; else o = o * (1.0 - line) + vec4(vec3(line), line);
 }`
 const REF_VS = `#version 300 es
 in vec2 a_c;
@@ -44,10 +45,11 @@ precision highp float;
 uniform sampler2D u_tex; uniform float u_op; in vec2 v_uv; out vec4 o;
 void main(){ vec4 t = texture(u_tex, v_uv); o = vec4(t.rgb * t.a, t.a) * u_op; }`
 
-// fundo do quadro: modo 0 = xadrez, 1 = transparente (decalque), 2 = cor sólida
-function packBg(b: Float32Array, o: number, f: Frame) {
-  if (f.bg) { b[o++] = parseInt(f.bg.slice(1, 3), 16) / 255; b[o++] = parseInt(f.bg.slice(3, 5), 16) / 255; b[o++] = parseInt(f.bg.slice(5, 7), 16) / 255; b[o++] = 2 }
-  else { b[o++] = 0; b[o++] = 0; b[o++] = 0; b[o++] = f.trace ? 1 : 0 }
+// fundo do quadro: modo 0 = xadrez, 1 = transparente (decalque), 2 = cor sólida; +4 = apagado
+function packBg(b: Float32Array, o: number, f: Frame, faded: boolean) {
+  const a = faded ? 4 : 0
+  if (f.bg) { b[o++] = parseInt(f.bg.slice(1, 3), 16) / 255; b[o++] = parseInt(f.bg.slice(3, 5), 16) / 255; b[o++] = parseInt(f.bg.slice(5, 7), 16) / 255; b[o++] = 2 + a }
+  else { b[o++] = 0; b[o++] = 0; b[o++] = 0; b[o++] = (f.trace ? 1 : 0) + a }
   return o
 }
 
@@ -75,6 +77,8 @@ export class Renderer {
   drawCalls = 0
   visible = 0
   checkOpaque = true
+  /** Quadros desenhados apagados e sem xadrez. */
+  dim: Set<Frame> | null = null
 
   constructor(public canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: true, powerPreference: 'high-performance' })
@@ -222,11 +226,11 @@ export class Renderer {
       const f0 = seq[a] as Frame, b = this.buf; let o = 0
       for (let q = a; q < e; q++) {
         const f = seq[q] as Frame
-        if (f.cls === BIG) { b[o++] = f.x; b[o++] = f.y; b[o++] = f.w; b[o++] = f.h; b[o++] = 0; b[o++] = 0; b[o++] = 1; b[o++] = 1; o = packBg(b, o, f); continue }
+        if (f.cls === BIG) { b[o++] = f.x; b[o++] = f.y; b[o++] = f.w; b[o++] = f.h; b[o++] = 0; b[o++] = 0; b[o++] = 1; b[o++] = 1; o = packBg(b, o, f, !!this.dim?.has(f)); continue }
         const { sx, sy } = doc.slotRect(f.cls, f.slot)
         b[o++] = f.x; b[o++] = f.y; b[o++] = f.w; b[o++] = f.h
         b[o++] = sx / PAGE; b[o++] = sy / PAGE; b[o++] = (sx + f.w) / PAGE; b[o++] = (sy + f.h) / PAGE
-        o = packBg(b, o, f)
+        o = packBg(b, o, f, !!this.dim?.has(f))
       }
       gl.bufferData(gl.ARRAY_BUFFER, b.subarray(0, o), gl.STREAM_DRAW)
       gl.bindTexture(gl.TEXTURE_2D, f0.cls === BIG ? this.bigTexture(f0) : this.tex(f0.cls, f0.page))
