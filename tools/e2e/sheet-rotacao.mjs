@@ -2,6 +2,7 @@ import { open, ok } from './harness.mjs'
 import fs from 'node:fs'
 const t = await open({ lang: process.argv[2], frame: false })
 const { pg, px, count, drag, click } = t
+await pg.click('.dgroup:has(.dk[data-p=previa]) .dclose', { force: true }) // fecha a prévia: volta o player ao lado do contêiner
 pg.on('dialog', d => d.accept(d.defaultValue() === '45' ? '45' : '8x8'))
 // folha 24x8 com 3 células 8x8 (cores diferentes) + uma vazia no fim (32x8)
 const b64 = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 32; c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#f00'; x.fillRect(0, 0, 8, 8); x.fillStyle = '#0f0'; x.fillRect(8, 0, 8, 8); x.fillStyle = '#00f'; x.fillRect(16, 0, 8, 8); return c.toDataURL('image/png').split(',')[1] })

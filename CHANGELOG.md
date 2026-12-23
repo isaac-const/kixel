@@ -4,6 +4,15 @@ Todas as mudanças importantes do Kixel ficam aqui. O formato segue o [Keep a Ch
 
 ## [Não lançado]
 
+### Adicionado
+- **Docas:** cada painel vai para a esquerda, direita, cima, baixo, vira aba de outro ou fica solto; as barras de ferramentas, opções e zoom também se movem. Menu "Painéis" com "Trocar os lados" e "Redefinir para o padrão".
+- **Linha do tempo nova:** lista de animações e quadros numa régua de tempo, com a largura seguindo a duração.
+- **Janela de prévia** sempre à vista, com quadro anterior, tocar e próximo.
+- Botões e tecla Tab para esconder os painéis.
+
+### Alterado
+- Ícone do onion skin.
+
 ## [1.0.0] - 2026-11-24
 
 Primeira versão estável. Reúne tudo o que o editor faz até aqui.

@@ -1,3 +1,4 @@
+import { showPanel } from './dock'
 import { keyOf, openSettings, onCfg } from './settings'
 import { hydrateIcons, icon } from './icons'
 import { LANGS, getLang, setLang, locale, tr } from './i18n'
@@ -110,7 +111,7 @@ export function initUI(c: any): UI {
     moreClose(); ctxSync()
     for (const b of tb.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.tool === t)
     const d = TOOLS.find(x => x[0] === t); if (d) $('ctool').innerHTML = icon(t) + `<span>${d[1]}</span>`
-    show('presets', t === 'frame'); show('props', t !== 'frame')
+    { const dk = document.body.classList.contains('docked'); show('presets', t === 'frame'); show('props', dk || t !== 'frame'); if (dk && t === 'frame') showPanel('quadro') }
     if (t === 'frame' && matchMedia('(max-width:900px)').matches) sheet('right')
     $('ov').style.cursor = toolCursor(t)
     panels(true)
@@ -519,7 +520,7 @@ export function initUI(c: any): UI {
   window.addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target as Node) && !(menuAnchor && menuAnchor.contains(e.target as Node))) closeMenu() }, true)
   window.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu() }, true)
   window.addEventListener('blur', closeMenu); window.addEventListener('resize', closeMenu)
-  function openExport() { tab = 'exportar'; sheet(matchMedia('(max-width:900px)').matches ? 'right' : null); panels(true) }
+  function openExport() { tab = 'exportar'; showPanel('exportar'); sheet(matchMedia('(max-width:900px)').matches ? 'right' : null); panels(true) }
 
   // ------------------------------------------------------------ animação (contêiner = sequência de quadros; o player fica na tela, em player.ts)
   const fpsOf = (k: Cont) => k.fps ?? 8
@@ -755,20 +756,22 @@ export function initUI(c: any): UI {
     const frames = frameList(), nF = frames.length, f1 = single(), k = S.selCont as Cont | null, r = S.selRef as Ref | null, draw = DRAW.includes(S.tool)
     const note = S.selNote as any, none = !nF && !k && !r && !note
     const tabs = nF > 0, ka = animK(), T = tab
+    // nas docas cada assunto tem o próprio painel: tudo que se aplica à seleção aparece
+    const dk = document.body.classList.contains('docked'), at = (n: string) => dk || T === n
     // abas fixas: o conteúdo muda com a seleção, nunca com a ferramenta
     $('tabq').textContent = nF ? 'Quadro' : k ? 'Contêiner' : note ? 'Nota' : r ? 'Imagem' : 'Quadro'
     for (const b of document.querySelectorAll<HTMLElement>('#tabs [data-tab]')) { const on = b.dataset.tab === T; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)) }
-    $('right').classList.toggle('drawing', T === 'cor'); show('draw', T === 'cor'); show('dbot', nF === 1); show('dsplit', nF === 1)
-    show('s-color', T === 'cor'); show('s-sel', T === 'cor' && tabs)
-    show('s-frame', T === 'quadro' && tabs); show('s-layers', T === 'cor' && nF === 1); show('s-bg', T === 'quadro' && tabs); show('s-align', T === 'quadro' && nF >= 2); show('s-adjust', T === 'quadro' && tabs)
-    show('s-cont', T === 'quadro' && !!k); show('s-note', T === 'quadro' && !!note); show('s-ref', T === 'quadro' && !!r); show('s-none', T === 'quadro' && none); show('s-refadd', T === 'quadro' && none)
-    show('s-anim', T === 'anim'); show('s-animexp', T === 'exportar' && !!ka); show('s-export', T === 'exportar' && tabs); show('s-expempty', T === 'exportar' && !tabs && !ka)
+    $('right').classList.toggle('drawing', at('cor')); show('draw', at('cor')); show('dbot', nF === 1); show('dsplit', nF === 1)
+    show('s-color', at('cor')); show('s-sel', at('cor') && tabs)
+    show('s-frame', at('quadro') && tabs); show('s-layers', at('cor') && nF === 1); show('s-bg', at('quadro') && tabs); show('s-align', at('quadro') && nF >= 2); show('s-adjust', at('quadro') && tabs)
+    show('s-cont', at('quadro') && !!k); show('s-note', at('quadro') && !!note); show('s-ref', at('quadro') && !!r); show('s-none', at('quadro') && none); show('s-refadd', at('quadro') && none)
+    show('s-anim', at('anim')); show('s-animexp', at('exportar') && !!ka); show('s-export', at('exportar') && tabs); show('s-expempty', at('exportar') && !tabs && !ka)
     // árvore
     const key = `${doc.version}|${doc.zorder.length}|${[...selSet].map((x: Frame) => x.id).join(',')}|${S.selCont?.id ?? 0}|${S.selRef?.id ?? 0}`
     if (key !== treeKey && !document.querySelector('#tree input.ren')) { treeKey = key; buildTree() }
     else for (const x of selSet as Set<Frame>) { const cv = thumbs.get(x.id); if (cv) drawThumb(cv, x) }
     // cores do quadro
-    if (tabs && tab === 'cor') {
+    if (tabs && (tab === 'cor' || document.body.classList.contains('docked'))) {
       const sk = `${frames.map((x: Frame) => x.id).join()}|${core.uploadCount()}`
       if ((sk !== selKey || force) && !document.querySelector('#selcols input:focus') && !selToken) { selKey = sk; buildSelColors(frames) }
     }

@@ -2,6 +2,7 @@ import { open, ok } from './harness.mjs'
 import fs from 'node:fs'
 const t = await open({ lang: process.argv[2], frame: false })
 const { pg } = t
+await pg.click('.dgroup:has(.dk[data-p=previa]) .dclose', { force: true }) // fecha a prévia: volta o player ao lado do contêiner
 pg.on('dialog', d => d.accept('8x8'))
 const b64 = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 48; c.height = 8; const x = c.getContext('2d'); ['#f00', '#0f0', '#00f', '#ff0', '#0ff', '#f0f'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 8, 0, 8, 8) }); return c.toDataURL('image/png').split(',')[1] })
 fs.writeFileSync('/tmp/sheet6.png', Buffer.from(b64, 'base64'))
@@ -53,7 +54,7 @@ ok('Todos volta a 6', /\/ 6$/.test(await count()), await count())
 await pg.click('.aplayer .atags .tg:not(.org) >> nth=1'); await pg.waitForTimeout(150)
 await pg.evaluate(() => { const k = [...__app.doc.conts.values()][0]; __app.selectCont(k) }); await pg.waitForTimeout(200)
 const dl = []; pg.on('download', d => dl.push(d))
-await pg.click('#tabs [data-tab=exportar]'); await pg.click('#godotout'); await pg.waitForTimeout(1200)
+await pg.click('[data-dtab=exportar]'); await pg.click('#godotout'); await pg.waitForTimeout(1200)
 const tresDl = dl.find(d => d.suggestedFilename().endsWith('.tres')); const tres = tresDl ? fs.readFileSync(await tresDl.path(), 'utf8') : ''
 ok('.tres tem as animações default, andar e acao_1', /"name": &"default"/.test(tres) && /"name": &"andar"/.test(tres) && /"name": &"(acao|action|accion)_1"/.test(tres), tres.match(/&"[a-z_0-9]+"/g)?.join(','))
 await t.done()

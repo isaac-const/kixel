@@ -57,6 +57,7 @@
     </div>
     <div id="zoombox"><button id="zundo" class="zur" data-icon="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button><button id="zredo" class="zur" data-icon="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"></button><span class="zsep zur"></span>
       <span id="zcoord" hidden translate="no" title="Pixel sob o cursor"></span><button id="zout" data-icon="zout" aria-label="Menos zoom"></button><span id="zlabel">100%</span><button id="zin" data-icon="zin" aria-label="Mais zoom"></button><button id="fit" data-icon="fit" title="Ver tudo (Shift+1)" aria-label="Ver tudo"></button>
+      <span class="zsep pnl"></span><button id="pobj" class="pnl" title="Mostrar ou esconder objetos (Tab esconde tudo)" aria-label="Mostrar ou esconder objetos"></button><button id="pstrip" class="pnl" title="Mostrar ou esconder a linha do tempo" aria-label="Mostrar ou esconder a linha do tempo"></button><button id="pside" class="pnl" title="Mostrar ou esconder cores e camadas" aria-label="Mostrar ou esconder cores e camadas"></button><button id="pmenu" class="pnl" title="Painéis" aria-label="Painéis" aria-haspopup="menu"></button>
     </div>
     <div id="mtop"><button data-sheet="left" data-icon="frames">Objetos</button><button data-sheet="right" data-icon="panel">Painel</button></div>
     <nav id="tools" aria-label="Ferramentas"></nav>
@@ -185,7 +186,7 @@
         <div id="animempty"><p class="hint" id="animemptyt"></p><div class="row"><button id="mkanim2" class="primary" data-icon="film">Animar os quadros selecionados</button></div></div>
         <div id="animbox">
           <button id="animtoggle" class="tgl wide" data-icon="film" aria-pressed="false" title="Prévia da animação ao lado do contêiner">Player na tela</button>
-          <div class="onionbox"><button id="onionrow" class="tgl" data-opt="onion" data-icon="ghost" aria-pressed="false" title="Onion skin: quadros vizinhos em transparência (anteriores em vermelho, seguintes em azul)">Onion skin</button><div id="onionopts" class="tgrid" hidden><label class="f m" title="Quadros de cada lado"><i>Quadros</i><select id="onionn"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><button class="tgl" data-opt="onionNext" data-icon="skipf" aria-pressed="false" title="Mostrar também os seguintes, em azul">Seguintes</button></div></div>
+          <div class="onionbox"><button id="onionrow" class="tgl" data-opt="onion" data-icon="onion" aria-pressed="false" title="Onion skin: quadros vizinhos em transparência (anteriores em vermelho, seguintes em azul)">Onion skin</button><div id="onionopts" class="tgrid" hidden><label class="f m" title="Quadros de cada lado"><i>Quadros</i><select id="onionn"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><button class="tgl" data-opt="onionNext" data-icon="skipf" aria-pressed="false" title="Mostrar também os seguintes, em azul">Seguintes</button></div></div>
           <p id="animnote" class="hint"></p>
           <div id="animopts">
             <div class="row"><label class="f m"><i>FPS</i><input id="fps" type="number" min="1" max="120" value="8" /></label></div>

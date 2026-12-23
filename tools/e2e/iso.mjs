@@ -2,6 +2,7 @@
 import { open, ok } from './harness.mjs'
 const t = await open({ lang: process.argv[2] })
 const { pg, px, drag } = t
+await pg.click('.dgroup:has(.dk[data-p=previa]) .dclose', { force: true }) // fecha a prévia: volta o player ao lado do contêiner
 const T = `[...__app.doc.frames.values()].find(g=>g.name==='T')`
 const clear = () => pg.evaluate(`(()=>{const f=${T};f.px.fill(0);if(f.layers)for(const l of f.layers)l.px.fill(0);__app.R.upload(__app.doc,f)})()`)
 const painted = () => pg.evaluate(`(()=>{const f=${T},o=[];for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++)if(f.px[(y*f.w+x)*4+3])o.push(x+','+y);return o})()`)
@@ -47,7 +48,7 @@ await pg.evaluate(() => { __app.S.opt.shadeRamp = false })
 await clear(); await pg.keyboard.press('b'); await setColor([56, 183, 100, 255])
 for (let y = 4; y <= 6; y++) for (let x = 4; x <= 6; x++) await t.click(x, y)
 await setColor([26, 28, 44, 255])
-await pg.click('#tabs [data-tab=quadro]'); await pg.evaluate(() => { document.getElementById('adjbox').open = true }); await pg.click('#adjin')
+await pg.click('[data-dtab=quadro]'); await pg.evaluate(() => { document.getElementById('adjbox').open = true }); await pg.click('#adjin')
 ok('contorno dentro pinta a borda', (await px(4, 4)).join() === '26,28,44,255' && (await px(5, 5)).join() === '56,183,100,255')
 await pg.click('#adjout')
 ok('contorno fora pinta em volta', (await px(3, 5)).join() === '26,28,44,255' && (await px(3, 3))[3] === 0)

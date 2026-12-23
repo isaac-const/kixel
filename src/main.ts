@@ -1,6 +1,7 @@
 import { initTimeline } from './timeline'
 import { initDropdowns } from './dropdown'
 import { initStrip } from './strip'
+import { initDock } from './dock'
 import { cfg, onCfg, applyCfg, accentAlpha, translateKey } from './settings'
 import { Doc, readPatch, writePatch, type Tag, type Blend, type Frame, type Ref, type Cont, type Note, type Patch, type Cmd, type Layer } from './doc'
 import { Renderer, type Cam } from './gl'
@@ -2405,10 +2406,26 @@ strip = initStrip({
   },
   playList: k => loopOrder(playFrames(k), effLoop(k)), pixels: f => composedPx(f, true), uploads: () => R.uploadCount,
   pick: f => { selectFrame(f); ui.panels(true) }, add: k => { animAddFrame(k); ui.panels(true) }, reorder: (k, ids) => { setAnimOrder(k, ids); ui.panels(true) },
-  setFps: (k, v) => { k.fps = v; touch() }, openTags: k => timeline.open(k)
+  setFps: (k, v) => { k.fps = v; touch(); ui.panels(true) }, openTags: k => timeline.open(k),
+  anims: () => [...doc.conts.values()].map(k => ({ k, frames: k.anim || k === S.selCont || k.id === S.sel?.parent ? animFrames(k) : [] })).filter(a => a.frames.length),
+  shown: () => (S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null), name: cname,
+  newAnim: () => { newAnimation(); ui.panels(true) },
+  loop: k => effLoop(k), setLoop: (k, m) => { setLoop(k, m); ui.panels(true) },
+  onion: () => !!S.opt.onion, toggleOnion: () => { $('onionrow').click(); invalidate() },
+  dup: (k, f) => {
+    const ids = animFrames(k).map(g => g.id)
+    selectFrame(f); duplicateSelection()
+    const g = S.sel; if (!g || g === f) return
+    ids.splice(ids.indexOf(f.id) + 1, 0, g.id); setAnimOrder(k, ids); fitContainer(k); ui.panels(true)
+  },
+  del: (k, f) => {
+    const list = animFrames(k), i = list.indexOf(f), next = list[i + 1] ?? list[i - 1]
+    selectFrame(f); deleteSelection(); if (next) selectFrame(next); ui.panels(true)
+  }
 })
 onCfg(() => { ACC = cfg.accent; invalidate(); strip?.sync() })
 applyCfg()
+initDock({ showMenu: (x, y, items, anchor) => ui.showMenu(x, y, items as any, anchor), refresh: () => { ui.panels(true); resize(); invalidate() } })
 async function route() {
   const w = location.hash.match(/^#\/w\/([\w]+)/)
   if (w) await enterWorkspace(w[1]); else await showHome()

@@ -31,6 +31,7 @@ await pg.selectOption('#palsel', 'sweetie'); await pg.waitForTimeout(150)
 ok('sem o círculo nas outras paletas', await pg.evaluate(() => !document.querySelector('#palette .add')))
 
 // cores do quadro: linha com hex, pixels e barra; opacidade só quando menor que 100%
+await pg.click('[data-dtab=usadas]')
 const rows = await pg.evaluate(() => [...document.querySelectorAll('#selcols .cq')].map(r => ({ hex: r.querySelector('b').textContent, op: !r.querySelector('em').hidden, bar: parseFloat(r.querySelector('.bar').style.width) })))
 ok('lista com as cores do quadro', rows.length === 3 && rows[0].hex === 'FFCD75' && rows.every(r => !r.op) && rows[0].bar === 100 && rows[2].bar < rows[0].bar, JSON.stringify(rows))
 ok('título mostra a contagem', await txt('#selcount') === '3')

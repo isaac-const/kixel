@@ -83,9 +83,12 @@ import sunMoonI from 'lucide-static/icons/sun-moon.svg?raw'
 import wandSpI from 'lucide-static/icons/wand-sparkles.svg?raw'
 import flipI from 'lucide-static/icons/flip-horizontal.svg?raw'
 import gridI from 'lucide-static/icons/grid-3x3.svg?raw'
-import ghostI from 'lucide-static/icons/ghost.svg?raw'
 import skipBI from 'lucide-static/icons/skip-back.svg?raw'
 import skipFI from 'lucide-static/icons/skip-forward.svg?raw'
+import panelL from 'lucide-static/icons/panel-left.svg?raw'
+import panelR from 'lucide-static/icons/panel-right.svg?raw'
+import panelB from 'lucide-static/icons/panel-bottom.svg?raw'
+import layoutI from 'lucide-static/icons/layout-panel-left.svg?raw'
 import copyImg from 'lucide-static/icons/clipboard-copy.svg?raw'
 
 import polyI from 'lucide-static/icons/pentagon.svg?raw'
@@ -94,7 +97,9 @@ import gradI from 'lucide-static/icons/blend.svg?raw'
 import chevI from 'lucide-static/icons/chevron-down.svg?raw'
 import checkI from 'lucide-static/icons/check.svg?raw'
 import lassoI from 'lucide-static/icons/lasso.svg?raw'
-export const ICONS: Record<string, string> = { crop, more: moreI, sliders: slidersI, cube: cuboid, iso: diamond, realview: scanEye, chev: chevI, check: checkI, lasso: lassoI, poly: polyI, curve: splineI, gradient: gradI, listord: listOrdI, arrl: arrL, arrr: arrR, arrll: arrLL, arrrr: arrRR, tag: tagI, loopf: repeatI, loopp: pingI, loopr: rewindI, sheet: sheetI, blend: blendI, shade: sunMoonI, anim: filmI, film: filmI, brush: brushI, droplet: dropletI, wandsp: wandSpI, flip: flipI, grid: gridI, ghost: ghostI, skipb: skipBI, skipf: skipFI, house: houseI, users: usersI, dots: dotsI, link: linkI, logout: logoutI, alignl: alignL, alignch: alignCH, alignr: alignR, alignt: alignT, aligncv: alignCV, alignb: alignB, disth: distH, distv: distV, keyboard: keyboardI, merge: mergeI, line: slashI, rect: squareI, ellipse: circleI, marquee: boxSelect, play: playI, pause: pauseI, note: stickyNote, upload: uploadI, code: fileCode, select: cursor, pencil, eraser, fill: bucket, picker: pipette, hand, frame, ref: image, image, undo, redo, zin: zoomIn, zout: zoomOut, fit: maximize, dup: copy, del: trash, download, panel: sliders, frames: grid, pin, pixelate: wand, close, plus, decal: dashed, folder, eye, eyeoff: eyeOff, lock, unlock, chevd: chevDown, chevr: chevRight, layers, up, down, group, ungroup, fitc: fit2, clip: copyImg, container: folder }
+// onion skin: o quadro atual e o rastro dos anteriores
+const onionI = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="11" height="16" rx="2"/><path d="M6 6v12" opacity=".7"/><path d="M2.5 8v8" opacity=".4"/></svg>'
+export const ICONS: Record<string, string> = { onion: onionI, panell: panelL, panelr: panelR, panelb: panelB, layout: layoutI, crop, more: moreI, sliders: slidersI, cube: cuboid, iso: diamond, realview: scanEye, chev: chevI, check: checkI, lasso: lassoI, poly: polyI, curve: splineI, gradient: gradI, listord: listOrdI, arrl: arrL, arrr: arrR, arrll: arrLL, arrrr: arrRR, tag: tagI, loopf: repeatI, loopp: pingI, loopr: rewindI, sheet: sheetI, blend: blendI, shade: sunMoonI, anim: filmI, film: filmI, brush: brushI, droplet: dropletI, wandsp: wandSpI, flip: flipI, grid: gridI, skipb: skipBI, skipf: skipFI, house: houseI, users: usersI, dots: dotsI, link: linkI, logout: logoutI, alignl: alignL, alignch: alignCH, alignr: alignR, alignt: alignT, aligncv: alignCV, alignb: alignB, disth: distH, distv: distV, keyboard: keyboardI, merge: mergeI, line: slashI, rect: squareI, ellipse: circleI, marquee: boxSelect, play: playI, pause: pauseI, note: stickyNote, upload: uploadI, code: fileCode, select: cursor, pencil, eraser, fill: bucket, picker: pipette, hand, frame, ref: image, image, undo, redo, zin: zoomIn, zout: zoomOut, fit: maximize, dup: copy, del: trash, download, panel: sliders, frames: grid, pin, pixelate: wand, close, plus, decal: dashed, folder, eye, eyeoff: eyeOff, lock, unlock, chevd: chevDown, chevr: chevRight, layers, up, down, group, ungroup, fitc: fit2, clip: copyImg, container: folder }
 export const icon = (k: string) => ICONS[k] ?? ''
 export function hydrateIcons(root: ParentNode = document) {
   root.querySelectorAll<HTMLElement>('[data-icon]').forEach(el => { if (!el.querySelector(':scope > svg')) el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon!)) })
