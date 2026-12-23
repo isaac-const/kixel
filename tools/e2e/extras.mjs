@@ -32,7 +32,7 @@ ok('fora do quadro some', await pg.evaluate(() => document.getElementById('zcoor
 
 // Cortar sobra: o quadro 16x16 com pixels em (3,3) e (5,5) vira 3x3 em (3,3), os pixels ficam no mesmo lugar do mundo
 await pg.evaluate(() => { const f = [...__app.doc.frames.values()].find(g => g.name === 'T'); __app.selectFrame(f); __app.ui.panels(true) })
-await pg.click('[data-dtab=quadro]'); await pg.click('#trim')
+await pg.evaluate(() => dispatchEvent(new CustomEvent('kx-show', { detail: 'quadro' }))); await pg.click('#trim')
 const g = await pg.evaluate(() => { const f = [...__app.doc.frames.values()].find(g => g.name === 'T'); return { x: f.x, y: f.y, w: f.w, h: f.h } })
 ok('Cortar sobra reduz o quadro', g.x === 3 && g.y === 3 && g.w === 3 && g.h === 3, JSON.stringify(g))
 const w0 = await pg.evaluate(() => { const f = [...__app.doc.frames.values()].find(g => g.name === 'T'); return [f.px[0], f.px[(2 * 3 + 2) * 4 + 2]] })

@@ -2,6 +2,7 @@ import { initTimeline } from './timeline'
 import { initDropdowns } from './dropdown'
 import { initStrip } from './strip'
 import { initDock } from './dock'
+import { brotoFrames } from './broto'
 import { cfg, onCfg, applyCfg, accentAlpha, translateKey } from './settings'
 import { Doc, readPatch, writePatch, type Tag, type Blend, type Frame, type Ref, type Cont, type Note, type Patch, type Cmd, type Layer } from './doc'
 import { Renderer, type Cam } from './gl'
@@ -2349,7 +2350,7 @@ setInterval(() => void autosave(), 2000)
 window.addEventListener('pagehide', () => void autosave(true))
 async function leaveCurrent() { if (!wsMeta) return; while (saving) await sleep(40); await autosave(true); while (saving) await sleep(40); void 0 }
 
-function makeStarterWorkspace() { makeStarter(); cam = { x: 0, y: 0, zoom: Math.max(1, Math.floor(Math.min(cssW, cssH) / 24)) } }
+function makeStarterWorkspace() { makeStarter(); frameStarter() }
 async function enterWorkspace(id: string) {
   const meta = await W.getMeta(id)
   if (!meta) { toast('Espaço de trabalho não encontrado.'); location.hash = '#/'; return }
@@ -2398,34 +2399,54 @@ const home = initHome({
   importFile: f => void importProjectFile(f),
   menu: (x, y, items) => ui.showMenu(x, y, items)
 })
+let stripSel: number | undefined
 strip = initStrip({
   current: () => {
     const sel = S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null, id = sel?.parent ?? S.selCont?.id
-    const k = id === undefined ? undefined : doc.conts.get(id), frames = k ? animFrames(k) : []
-    return k && frames.length ? { k, frames, sel } : null
+    const k = id === undefined ? undefined : doc.conts.get(id)
+    if (!k) return null
+    // ao escolher um quadro de outra animação, ela passa a ser a ativa (trocar a tag em outro lugar não é desfeito)
+    const t = tagOf(k), fresh = sel?.id !== stripSel; stripSel = sel?.id
+    if (fresh && t && sel && !t.ids.includes(sel.id)) { const other = k.tags!.find(x => x.ids.includes(sel.id)); if (other) k.tag = other.id }
+    const frames = playFrames(k)
+    return frames.length ? { k, frames, sel } : null
   },
   playList: k => loopOrder(playFrames(k), effLoop(k)), pixels: f => composedPx(f, true), uploads: () => R.uploadCount,
-  pick: f => { selectFrame(f); ui.panels(true) }, add: k => { animAddFrame(k); ui.panels(true) }, reorder: (k, ids) => { setAnimOrder(k, ids); ui.panels(true) },
+  pick: f => { selectFrame(f); ui.panels(true) }, add: k => { animAddFrame(k); ui.panels(true) },
+  reorder: (k, ids) => {
+    // com tags, só os quadros da animação ativa trocam de lugar entre si
+    const moved = new Set(ids); let n = 0
+    setAnimOrder(k, animFrames(k).map(f => (moved.has(f.id) ? ids[n++] : f.id))); ui.panels(true)
+  },
   setFps: (k, v) => { k.fps = v; touch(); ui.panels(true) }, openTags: k => timeline.open(k),
-  anims: () => [...doc.conts.values()].map(k => ({ k, frames: k.anim || k === S.selCont || k.id === S.sel?.parent ? animFrames(k) : [] })).filter(a => a.frames.length),
-  shown: () => (S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null), name: cname,
+  anims: () => [...doc.conts.values()].filter(k => k.anim || k === S.selCont || k.id === S.sel?.parent).flatMap(k => {
+    const all = animFrames(k)
+    if (!k.tags?.length) return all.length ? [{ k, frames: all, name: cname(k), on: true, pick: () => selectFrame(all[0]) }] : []
+    return k.tags.map(t => { const frames = all.filter(f => t.ids.includes(f.id)); return { k, frames, name: t.name, on: k.tag === t.id, pick: () => { setTag(k, t.id); selectFrame(frames[0]) } } }).filter(a => a.frames.length)
+  }),
+  shown: () => (S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null),
   newAnim: () => { newAnimation(); ui.panels(true) },
   loop: k => effLoop(k), setLoop: (k, m) => { setLoop(k, m); ui.panels(true) },
   onion: () => !!S.opt.onion, toggleOnion: () => { $('onionrow').click(); invalidate() },
   dup: (k, f) => {
-    const ids = animFrames(k).map(g => g.id)
+    const ids = animFrames(k).map(g => g.id), t = tagOf(k)
     selectFrame(f); duplicateSelection()
     const g = S.sel; if (!g || g === f) return
-    ids.splice(ids.indexOf(f.id) + 1, 0, g.id); setAnimOrder(k, ids); fitContainer(k); ui.panels(true)
+    ids.splice(ids.indexOf(f.id) + 1, 0, g.id); setAnimOrder(k, ids)
+    if (t) tagEdit(k, t.id, x => ({ ...x, ids: [...x.ids, g.id] }))
+    fitContainer(k); selectFrame(g); ui.panels(true)
   },
   del: (k, f) => {
-    const list = animFrames(k), i = list.indexOf(f), next = list[i + 1] ?? list[i - 1]
+    const list = playFrames(k), i = list.indexOf(f), next = list[i + 1] ?? list[i - 1]
     selectFrame(f); deleteSelection(); if (next) selectFrame(next); ui.panels(true)
   }
 })
 onCfg(() => { ACC = cfg.accent; invalidate(); strip?.sync() })
 applyCfg()
-initDock({ showMenu: (x, y, items, anchor) => ui.showMenu(x, y, items as any, anchor), refresh: () => { ui.panels(true); resize(); invalidate() } })
+initDock({
+  showMenu: (x, y, items, anchor) => ui.showMenu(x, y, items as any, anchor), refresh: () => { ui.panels(true); resize(); invalidate() },
+  color: () => hexOf(S.color), setColor: h => setColor(hex2rgba(h)), newFrame: () => setTool('frame'), refImage: () => $('reffile').click()
+})
 async function route() {
   const w = location.hash.match(/^#\/w\/([\w]+)/)
   if (w) await enterWorkspace(w[1]); else await showHome()
@@ -2435,16 +2456,46 @@ if (noAuto) setView('editor'); else { window.addEventListener('hashchange', () =
 resize()
 void document.fonts.load('600 12px "Geist Variable"').then(() => invalidate())
 function makeStarter() {
+  if (/[?&]fresh=1/.test(location.search)) return testStarter()
+  // o broto: mascote de exemplo, com as animações "Parado" e "Pulo" e cinco camadas
+  const made = brotoFrames().map((layers, i) => {
+    const f = newFrame(i * 36, 0, 32, 32, false, `broto_${i + 1}`)
+    f.layers = layers.map((l, n) => {
+      const px = new Uint8Array(32 * 32 * 4)
+      for (const [x, y, c] of l.dots) { px.set(hex2rgba(c), (y * 32 + x) * 4); f.px.set(hex2rgba(c), (y * 32 + x) * 4) }
+      return { id: n + 1, name: tr(l.name), vis: true, lock: l.name === 'Contorno', px }
+    })
+    f.activeLayer = f.layers.length; R.upload(doc, f); return f
+  })
+  made.forEach((f, i) => { if (i > 1) f.dur = [125, 250, 125, 188][i - 2] })
+  selectFrames(made); const k = groupSelection('broto')
+  if (k) {
+    k.anim = true; k.collapsed = true; k.fps = 8
+    k.tags = [{ id: 1, name: tr('Parado'), ids: made.slice(0, 2).map(f => f.id) }, { id: 2, name: tr('Pulo'), ids: made.slice(2).map(f => f.id), loop: 'pingpong' }]
+    k.tag = 2
+  }
+  selectFrame(made[2]); doc.clearHistory(); $('toast').classList.remove('show')
+}
+/** Nos testes automáticos (?fresh=1) o exemplo é um quadrinho perto da origem, que não atrapalha as medidas. */
+function testStarter() {
   const f = newFrame(-8, -8, 16, 16, false); selectFrame(f)
   const rows = ['................', '.....bbbbbb.....', '....bffffffb....', '...bffeffeffb...', '...bffeffeffb...', '...bffffffffb...', '...bfrrffrrfb...', '....bfrrrrfb....', '.....bbbbbb.....']
   const cmap: Record<string, string> = { b: PALETTE[0], f: PALETTE[4], e: PALETTE[0], r: PALETTE[2] }
   rows.forEach((row, y) => [...row].forEach((ch, x) => { const c = cmap[ch]; if (c) f.px.set(hex2rgba(c), ((y + 3) * 16 + x) * 4) }))
   R.upload(doc, f); doc.clearHistory()
 }
+/** Deixa o quadro de exemplo grande no meio da tela. */
+function frameStarter() {
+  const f = S.sel; if (!f) return
+  if (f.w !== 32) { cam = { x: 0, y: 0, zoom: Math.max(1, Math.floor(Math.min(cssW, cssH) / 24)) }; return }
+  // no computador, a área livre é a janela menos a barra de cima e a linha do tempo
+  const free = matchMedia('(min-width:901px)').matches ? innerHeight - 234 : Math.min(cssW, cssH), zoom = Math.max(1, Math.floor(free * .78 / f.h))
+  cam = { x: f.x + f.w / 2, y: f.y + f.h / 2 + 32 / zoom, zoom }
+}
 makeStarter()
 if (location.protocol === 'app:') $('savestat').textContent = 'salvo neste computador'   // app de computador (desktop/)
 setTool('pencil'); ui.init(); initI18n()
-cam = { x: 0, y: 0, zoom: Math.max(1, Math.floor(Math.min(cssW, cssH) / 24)) }
+frameStarter()
 ;(window as any).__app = { get psel() { return psel }, R, doc, get cam() { return cam }, spawn, fitAll, newFrame, setTool, demoImage, selSet, S, ui, createContainer, groupSelection, reshapeFrame, layerAdd, selectFrame, selectFrames, selectRef, selectNote, selectCont, loadImage, addImage, runBench }
 ;(window as any).__runBench = runBench
 requestAnimationFrame(tick)

@@ -10,13 +10,15 @@ export const CHECKS: Record<string, { name: string; a: number[]; b: number[] }> 
   white: { name: 'Branco', a: [0.90, 0.90, 0.92], b: [0.98, 0.98, 0.99] }
 }
 export type Cfg = { accent: string; check: string; side: 'right' | 'left'; preview: number; strip: boolean; keys: Record<string, string>; float: boolean }
-const DEF: Cfg = { accent: ACCENTS[0][0], check: 'light', side: 'right', preview: 100, strip: true, keys: {}, float: true }
+const DEF: Cfg = { accent: ACCENTS[0][0], check: 'dark', side: 'right', preview: 100, strip: true, keys: {}, float: true }
 function load(): Cfg {
   try {
     const c = { ...DEF, ...JSON.parse(localStorage.getItem('kixel-cfg') || '{}') } as Cfg
     if (!CHECKS[c.check]) c.check = DEF.check
     if (!/^#[0-9a-f]{6}$/i.test(c.accent)) c.accent = DEF.accent
     c.keys = { ...c.keys }
+    // o visual novo vem com o xadrez escuro; quem estava no claro padrão muda uma vez
+    if (!localStorage.getItem('kixel-look2')) { localStorage.setItem('kixel-look2', '1'); if (c.check === 'light') c.check = 'dark' }
     return c
   } catch { return { ...DEF, keys: {} } }
 }

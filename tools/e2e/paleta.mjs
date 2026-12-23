@@ -8,11 +8,11 @@ const txt = s => pg.evaluate(s => document.querySelector(s)?.textContent.trim(),
 // cartão: hex em maiúsculas, RGB e fundo na cor atual
 await pg.evaluate(() => { __app.S.color = [239, 125, 87, 255]; __app.ui.colorChanged() })
 ok('cartão mostra o RGB', await txt('#crgb') === '239 125 87')
-ok('hex em maiúsculas', await pg.inputValue('#hex') === 'EF7D57')
+ok('hex em maiúsculas', await pg.inputValue('.cin .chx input') === 'EF7D57')
 ok('cartão pinta o fundo com a cor', await pg.evaluate(() => getComputedStyle(document.getElementById('ccard')).backgroundColor) === 'rgb(239, 125, 87)')
-await pg.fill('#hex', '38b764'); await pg.press('#hex', 'Enter'); await pg.click('#cpick'); await pg.keyboard.press('Escape')
+await pg.fill('.cin .chx input', '38b764'); await pg.press('.cin .chx input', 'Enter'); await pg.click('.cin .csw'); await pg.keyboard.press('Escape')
 ok('digitar o hex troca a cor', await pg.evaluate(() => __app.S.color.slice(0, 3).join()) === '56,183,100', await pg.evaluate(() => __app.S.color.join()))
-await pg.click('#ccard', { position: { x: 180, y: 25 } }); await pg.waitForTimeout(150)
+await pg.click('.cin .csw'); await pg.waitForTimeout(150)
 ok('clicar no cartão abre o seletor', await pg.evaluate(() => !!document.querySelector('.cpop canvas.sv')))
 await pg.keyboard.press('Escape'); await pg.mouse.click(120, 600)   // fora do desenho, na lista da esquerda
 
@@ -31,7 +31,7 @@ await pg.selectOption('#palsel', 'sweetie'); await pg.waitForTimeout(150)
 ok('sem o círculo nas outras paletas', await pg.evaluate(() => !document.querySelector('#palette .add')))
 
 // cores do quadro: linha com hex, pixels e barra; opacidade só quando menor que 100%
-await pg.click('[data-dtab=usadas]')
+
 const rows = await pg.evaluate(() => [...document.querySelectorAll('#selcols .cq')].map(r => ({ hex: r.querySelector('b').textContent, op: !r.querySelector('em').hidden, bar: parseFloat(r.querySelector('.bar').style.width) })))
 ok('lista com as cores do quadro', rows.length === 3 && rows[0].hex === 'FFCD75' && rows.every(r => !r.op) && rows[0].bar === 100 && rows[2].bar < rows[0].bar, JSON.stringify(rows))
 ok('título mostra a contagem', await txt('#selcount') === '3')

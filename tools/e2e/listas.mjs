@@ -1,4 +1,4 @@
-// Listas de escolha no estilo do app e campo pequeno do código da cor
+// Listas de escolha no estilo do app e cor aberta no painel
 import { open, ok } from './harness.mjs'
 const t = await open({ lang: process.argv[2] })
 const { pg } = t
@@ -10,8 +10,7 @@ await pg.click('#cmirror'); await pg.keyboard.press('Escape')
 ok('Esc fecha a lista', await pg.locator('.dd').count() === 0)
 await pg.focus('#cmirror'); await pg.keyboard.press('Enter'); await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('Enter')
 ok('teclado escolhe', await pg.evaluate(() => !__app.S.opt.mirror))
-const hex = await pg.locator('.ccard .chex').boundingBox(), card = await pg.locator('#ccard').boundingBox()
-ok('só o código é campo pequeno', hex.width < card.width / 2 && card.height > 60, `${hex.width}/${card.width} x ${card.height}`)
-await pg.mouse.click(card.x + card.width - 30, hex.y + hex.height / 2); await pg.waitForTimeout(150)
-ok('clicar fora do código abre o seletor', await pg.locator('.cpop canvas.sv').count() === 1)
+ok('cor aberta no painel: quadrado, matiz e código', await pg.locator('.cin .csv').isVisible() && await pg.locator('.cin .chue').isVisible() && (await pg.inputValue('.cin .chx input')) === 'EF7D57')
+await pg.click('.cin .csw'); await pg.waitForTimeout(150)
+ok('o quadradinho da cor abre o seletor', await pg.locator('.cpop canvas.sv').count() === 1)
 await t.done()

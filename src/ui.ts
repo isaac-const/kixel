@@ -1,4 +1,4 @@
-import { showPanel } from './dock'
+import { showPanel, framePanel, treeExtras } from './dock'
 import { keyOf, openSettings, onCfg } from './settings'
 import { hydrateIcons, icon } from './icons'
 import { LANGS, getLang, setLang, locale, tr } from './i18n'
@@ -111,7 +111,7 @@ export function initUI(c: any): UI {
     moreClose(); ctxSync()
     for (const b of tb.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.tool === t)
     const d = TOOLS.find(x => x[0] === t); if (d) $('ctool').innerHTML = icon(t) + `<span>${d[1]}</span>`
-    { const dk = document.body.classList.contains('docked'); show('presets', t === 'frame'); show('props', dk || t !== 'frame'); if (dk && t === 'frame') showPanel('quadro') }
+    { const dk = document.body.classList.contains('docked'); show('presets', t === 'frame'); show('props', dk || t !== 'frame'); if (dk) framePanel(t === 'frame') }
     if (t === 'frame' && matchMedia('(max-width:900px)').matches) sheet('right')
     $('ov').style.cursor = toolCursor(t)
     panels(true)
@@ -150,6 +150,7 @@ export function initUI(c: any): UI {
   }
   function colorChanged() {
     const h = hexOf(S.color), card = $('ccard'); card.style.background = h; card.style.color = inkOn(S.color); setVal('hex', h.slice(1).toUpperCase()); $('crgb').textContent = S.color.slice(0, 3).join(' ')
+    dispatchEvent(new Event('kx-color'))
     for (const pal of [...pals, $('recent')]) for (const b of pal.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.hex === h)
   }
   /** Texto escuro ou claro, conforme a cor de fundo (pelo brilho percebido). */
@@ -459,6 +460,7 @@ export function initUI(c: any): UI {
       const n = document.createElement('span'); n.textContent = row.n.toLocaleString(locale()) + ' px'; n.title = 'Quantidade de pixels com esta cor'
       const paint = () => {
         const c = hex6(cur), pct = Math.round(((cur & 255) / 255) * 100)
+        el.style.setProperty('--c', c); el.style.setProperty('--n', String(row.n))
         dot.style.background = c; bar.style.background = c; hx.textContent = c.slice(1).toUpperCase(); al.textContent = pct + '%'; al.hidden = pct >= 100
       }
       paint()
@@ -490,6 +492,7 @@ export function initUI(c: any): UI {
       { label: 'Importar .aseprite…', fn: () => val('asefile').click() }, { label: 'Importar sprite sheet…', fn: () => val('sheetfile').click() }, { sep: true, label: '' },
       { label: 'Desfazer', key: 'Ctrl+Z', fn: () => { doc.undo(); core.invalidate() } }, { label: 'Refazer', key: 'Ctrl+Shift+Z', fn: () => { doc.redo(); core.invalidate() } },
       { label: 'Selecionar tudo', key: 'Ctrl+A', fn: () => core.selectFrames([...doc.frames.values()].filter((f: Frame) => !f.hidden)) }, { label: 'Ver tudo', key: 'Shift+1', fn: () => core.fitAll() }, { sep: true, label: '' },
+      ...(document.body.classList.contains('docked') ? [{ label: 'Exportar…', fn: openExport }, { label: 'Painéis…', fn: () => dispatchEvent(new Event('kx-panelmenu')) }] : []),
       { label: 'Configurações…', key: 'Ctrl+,', fn: settings }, { label: 'Atalhos de teclado', key: '?', fn: () => toggleHelp() }
     ], $('homebtn'))
   }
@@ -653,6 +656,8 @@ export function initUI(c: any): UI {
         const ch = document.createElement('span'); ch.className = 'ic'; ch.innerHTML = icon(cn.collapsed ? 'chevr' : 'chevd'); ch.style.cursor = 'pointer'
         ch.onclick = e => { e.stopPropagation(); core.change([], [], [cn], () => { cn.collapsed = !cn.collapsed }) }
         const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = icon(cn.anim ? 'film' : 'folder'); el.append(ch, ic)
+        const first = doc.members(id).frames[0]
+        if (first && document.body.classList.contains('docked')) { const cv = document.createElement('canvas'); drawThumb(cv, first); el.append(cv); el.classList.add('hasth') }
         extra = String(doc.members(id).frames.length)
       }
       if (on) el.classList.add('on'); if (off) el.classList.add('off')
@@ -689,11 +694,15 @@ export function initUI(c: any): UI {
       tree.append(el)
       if (kind === 'c' && !doc.conts.get(id)!.collapsed) for (const ck of order) if (parentOf(ck) === id) add(ck, depth + 1)
     }
-    for (const k of order) if (parentOf(k) === undefined || !doc.conts.has(parentOf(k)!)) add(k, 0)
+    const roots = order.filter(k => parentOf(k) === undefined || !doc.conts.has(parentOf(k)!))
+    const groups = treeExtras(roots, k => nameOf(k[0] as 'f', Number(k.slice(2))))
+    if (!groups) for (const k of roots) add(k, 0)
+    else for (const g of groups) { tree.append(g.head); if (g.open) for (const k of g.keys) add(k, 0) }
     if (!order.length) { const m = document.createElement('div'); m.className = 'more'; m.textContent = 'Nenhum objeto'; tree.append(m) }
     else if (rows >= MAXROWS) { const m = document.createElement('div'); m.className = 'more'; m.textContent = `Mostrando ${MAXROWS} de ${order.length.toLocaleString(locale())} itens`; tree.append(m) }
     $('lcount').textContent = `· ${order.length.toLocaleString(locale())}`
   }
+  addEventListener('kx-tree', () => { treeKey = ''; panels(true) })
   const dropPos = (ev: DragEvent, el: HTMLElement, kind: string): 'above' | 'below' | 'into' => {
     const r = el.getBoundingClientRect(), y = (ev.clientY - r.top) / r.height
     if (kind === 'c' && y > 0.28 && y < 0.72) return 'into'
@@ -716,6 +725,7 @@ export function initUI(c: any): UI {
       const t = document.createElement('span'); t.className = 't'; t.translate = false; t.textContent = l.name
       const th = document.createElement('canvas'); th.className = 'lth'; th.dataset.layer = String(l.id); th.width = f.w; th.height = f.h; drawLayer(th, f, l.id)
       el.append(ab(l.vis ? 'eye' : 'eyeoff', l.vis ? 'Ocultar camada' : 'Mostrar camada', !l.vis, () => core.layerToggle(f, l.id)), th, t)
+      if ((l as { lock?: boolean }).lock) { const lk = document.createElement('span'); lk.className = 'lk'; lk.innerHTML = icon('lock'); el.append(lk) }
       el.draggable = !!f.layers
       el.ondragstart = ev => { dragLayer = l.id; ev.dataTransfer!.setData('text/plain', 'layer'); ev.dataTransfer!.effectAllowed = 'move' }
       el.ondragend = () => { dragLayer = 0; for (const q of box.querySelectorAll('.dropi')) q.classList.remove('dropi') }
@@ -828,6 +838,7 @@ export function initUI(c: any): UI {
       show('r-img', rtab === 'img'); show('r-use', rtab === 'use')
     }
     core.syncStrip()
+    dispatchEvent(new Event('kx-panels'))
     // barra
     $('empty').hidden = !!(doc.frames.size || doc.refs.length || doc.notes.length || doc.conts.size) || document.body.dataset.view !== 'editor'
     syncZoom()

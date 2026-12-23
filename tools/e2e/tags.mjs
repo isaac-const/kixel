@@ -54,7 +54,7 @@ ok('Todos volta a 6', /\/ 6$/.test(await count()), await count())
 await pg.click('.aplayer .atags .tg:not(.org) >> nth=1'); await pg.waitForTimeout(150)
 await pg.evaluate(() => { const k = [...__app.doc.conts.values()][0]; __app.selectCont(k) }); await pg.waitForTimeout(200)
 const dl = []; pg.on('download', d => dl.push(d))
-await pg.click('[data-dtab=exportar]'); await pg.click('#godotout'); await pg.waitForTimeout(1200)
+await pg.evaluate(() => dispatchEvent(new CustomEvent('kx-show', { detail: 'exportar' }))); await pg.click('#godotout'); await pg.waitForTimeout(1200)
 const tresDl = dl.find(d => d.suggestedFilename().endsWith('.tres')); const tres = tresDl ? fs.readFileSync(await tresDl.path(), 'utf8') : ''
 ok('.tres tem as animações default, andar e acao_1', /"name": &"default"/.test(tres) && /"name": &"andar"/.test(tres) && /"name": &"(acao|action|accion)_1"/.test(tres), tres.match(/&"[a-z_0-9]+"/g)?.join(','))
 await t.done()

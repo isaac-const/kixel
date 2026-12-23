@@ -11,6 +11,8 @@ Todas as mudanças importantes do Kixel ficam aqui. O formato segue o [Keep a Ch
 - Botões e tecla Tab para esconder os painéis.
 
 ### Alterado
+- Visual novo no computador: barra única em cima, objetos agrupados com busca, cor aberta no painel, barra "No quadro", camadas compactas e xadrez escuro. Quadro, Animação e Exportar abrem sob demanda.
+- Projeto novo começa com o broto de exemplo, com as animações Parado e Pulo.
 - Ícone do onion skin.
 
 ## [1.0.0] - 2026-11-24

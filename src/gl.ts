@@ -191,7 +191,7 @@ export class Renderer {
   render(doc: Doc, cam: Cam) {
     const gl = this.gl
     gl.viewport(0, 0, this.W, this.H)
-    gl.clearColor(0.078, 0.082, 0.1, 1); gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.clearColor(0.0784, 0.0824, 0.0902, 1); gl.clear(gl.COLOR_BUFFER_BIT)
     const z = cam.zoom, resX = this.W / this.dpr, resY = this.H / this.dpr
     let calls = 0
     const vr = this.viewRect(cam)

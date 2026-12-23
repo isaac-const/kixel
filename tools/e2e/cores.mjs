@@ -18,7 +18,7 @@ await click(10, 10); const n = await count(); ok('pontilhado 50% pinta metade do
 await pg.keyboard.press('Control+z'); await pg.evaluate(() => { __app.S.dither = 0; __app.S.brush = 1; __app.ui.ctxSync() })
 // contorno
 await pg.evaluate(() => { __app.S.color = [0, 0, 0, 255] })
-await pg.click('[data-dtab=quadro]'); await pg.click('#adjbox summary'); await pg.click('#adjout'); const n2 = await count(); ok('contorno 4x4 adiciona 16 pixels', n2 === 32, String(n2))
+await pg.evaluate(() => dispatchEvent(new CustomEvent('kx-show', { detail: 'quadro' }))); await pg.click('#adjbox summary'); await pg.click('#adjout'); const n2 = await count(); ok('contorno 4x4 adiciona 16 pixels', n2 === 32, String(n2))
 await pg.keyboard.press('Control+z')
 // ajustar cores: brilho +30, inverter
 await pg.evaluate(() => { const s = document.getElementById('adjl'); s.value = '30'; s.dispatchEvent(new Event('input')) }); await pg.click('#adjgo')

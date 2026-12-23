@@ -7,7 +7,7 @@ import { cfg, setStrip, setFloat } from './settings'
 type Loop = 'pingpong' | 'reverse' | undefined
 export type StripCtx = {
   current(): { k: Cont; frames: Frame[]; sel: Frame | null } | null
-  anims(): { k: Cont; frames: Frame[] }[]; shown(): Frame | null; newAnim(): void; name(k: Cont): string
+  anims(): { k: Cont; frames: Frame[]; name: string; on: boolean; pick(): void }[]; shown(): Frame | null; newAnim(): void
   playList(k: Cont): Frame[]; pixels(f: Frame): Uint8Array; uploads(): number
   pick(f: Frame): void; add(k: Cont): void; reorder(k: Cont, ids: number[]): void; setFps(k: Cont, fps: number): void; openTags(k: Cont): void
   loop(k: Cont): Loop; setLoop(k: Cont, m: Loop): void; onion(): boolean; toggleOnion(): void; dup(k: Cont, f: Frame): void; del(k: Cont, f: Frame): void
@@ -98,15 +98,15 @@ export function initStrip(c: StripCtx) {
 
   function syncAnims(k: Cont) {
     const all = c.anims()
-    const nk = all.map(a => `${a.k.id}:${c.name(a.k)}:${a.frames.length}:${a.frames[0]?.id}`).join() + '|' + k.id
+    const nk = all.map(a => `${a.k.id}:${a.name}:${a.on}:${a.frames.length}:${a.frames[0]?.id}`).join() + '|' + k.id
     const redraw = nk !== akey || aup !== c.uploads(); if (!redraw) return
     akey = nk; aup = c.uploads()
     anims.replaceChildren(...all.map(a => {
-      const b = document.createElement('button'); b.className = 'sa'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(a.k === k))
+      const b = document.createElement('button'); b.className = 'sa'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(a.k === k && a.on))
       const cv = document.createElement('canvas'), t = document.createElement('span'), n = document.createElement('small')
-      t.textContent = c.name(a.k); t.translate = false; n.textContent = String(a.frames.length); n.translate = false
+      t.textContent = a.name; t.translate = false; n.textContent = String(a.frames.length); n.translate = false
       paint(cv, a.frames[0], c.pixels(a.frames[0])); b.append(cv, t, n)
-      b.onclick = () => { stop(); c.pick(a.frames[0]) }
+      b.onclick = () => { stop(); a.pick(); sync() }
       return b
     }))
   }

@@ -2,6 +2,7 @@
 // ou fica solto. As três barras da tela (ferramentas, opções e zoom) também se movem. O arranjo fica salvo.
 // No celular os elementos voltam para os lugares originais do HTML.
 import { icon } from './icons'
+import { topBar, panelExtras } from './desk'
 import { cfg, setStrip, setFloat, onCfg } from './settings'
 
 type Zone = 'left' | 'right' | 'top' | 'bottom'
@@ -9,15 +10,14 @@ type Group = { tabs: string[]; on: string; s: number; min?: boolean }
 type GBox = HTMLElement & { gr: Group }
 type Float = Group & { x: number; y: number; w: number; h: number }
 type BarPos = { x: number; y: number; v: boolean }
-type Layout = { v: 1; zones: Record<Zone, Group[]>; float: Float[]; closed: string[]; size: Record<Zone, number>; off: Record<Zone, boolean>; bars: Record<string, BarPos> }
+type Layout = { v: 2; zones: Record<Zone, Group[]>; float: Float[]; closed: string[]; size: Record<Zone, number>; off: Record<Zone, boolean>; bars: Record<string, BarPos> }
 
 const ZONES: Zone[] = ['left', 'right', 'top', 'bottom']
 /** Painel: título e os elementos do HTML que vão para dentro dele. */
 const PANELS: Record<string, { title: string; nodes: string[] }> = {
-  projeto: { title: 'Projeto', nodes: ['#left .hd'] },
   objetos: { title: 'Objetos', nodes: ['#left .lhead', '#tree'] },
   cor: { title: 'Cor', nodes: ['#s-color'] },
-  usadas: { title: 'Cores do quadro', nodes: ['#s-sel'] },
+  usadas: { title: 'No quadro', nodes: ['#s-sel'] },
   camadas: { title: 'Camadas', nodes: ['#s-layers'] },
   quadro: { title: 'Quadro', nodes: ['#presets', '#s-none', '#s-frame', '#s-bg', '#s-align', '#s-adjust', '#s-cont', '#s-note', '#s-ref', '#s-refadd'] },
   animacao: { title: 'Animação', nodes: ['#s-anim'] },
@@ -25,49 +25,74 @@ const PANELS: Record<string, { title: string; nodes: string[] }> = {
   tempo: { title: 'Linha do tempo', nodes: ['#strip'] },
   previa: { title: 'Prévia', nodes: ['#fprev'] }
 }
-const BARS: Record<string, { title: string; vertical: boolean }> = { ctx: { title: 'Opções da ferramenta', vertical: false }, tools: { title: 'Ferramentas', vertical: true }, zoombox: { title: 'Zoom e painéis', vertical: true } }
+const BARS: Record<string, { title: string; vertical: boolean }> = { tools: { title: 'Ferramentas', vertical: true } }
+/** Painéis que ficam fechados até serem pedidos e abrem flutuando. */
+const ON_DEMAND = ['quadro', 'animacao', 'exportar']
 
 const g = (tabs: string[], s = 1): Group => ({ tabs, on: tabs[0], s })
 const DEFAULT = (): Layout => ({
-  v: 1,
-  zones: { left: [g(['projeto'], 0), g(['objetos'])], right: [g(['cor'], 320), g(['camadas', 'usadas'], 330), g(['quadro', 'animacao', 'exportar'], 250)], top: [], bottom: [g(['tempo'])] },
-  float: [{ ...g(['previa']), x: -302, y: 62, w: 160, h: 0 }],
-  closed: [], size: { left: 264, right: 288, top: 200, bottom: 220 }, off: { left: false, right: false, top: false, bottom: false }, bars: {}
+  v: 2,
+  zones: { left: [g(['objetos'])], right: [g(['cor'], 0), g(['usadas'], 0), g(['camadas'])], top: [], bottom: [g(['tempo'])] },
+  float: [{ ...g(['previa']), x: -304, y: 56, w: 148, h: 0 }],
+  closed: [...ON_DEMAND], size: { left: 216, right: 292, top: 200, bottom: 190 }, off: { left: false, right: false, top: false, bottom: false }, bars: {}
 })
 
 /** Lê o arranjo salvo, descartando o que não existe mais e devolvendo ao padrão o que sumiu. */
 function load(): Layout {
   const d = DEFAULT()
   try {
-    const l = JSON.parse(localStorage.getItem('kixel-docks') || 'null') as Layout | null
-    if (!l || l.v !== 1) return d
+    const l = JSON.parse(localStorage.getItem('kixel-docks2') || 'null') as Layout | null
+    if (!l || l.v !== 2) return d
     const seen = new Set<string>()
     const clean = <T extends Group>(list: T[]) => list.filter(x => { x.tabs = x.tabs.filter(t => PANELS[t] && !seen.has(t) && !!seen.add(t)); if (!x.tabs.includes(x.on)) x.on = x.tabs[0]; return x.tabs.length })
     for (const z of ZONES) l.zones[z] = clean(l.zones[z] ?? [])
     l.float = clean(l.float ?? [])
     l.closed = (l.closed ?? []).filter(t => PANELS[t] && !seen.has(t) && !!seen.add(t))
-    for (const id of Object.keys(PANELS)) if (!seen.has(id)) l.zones.right.push(g([id]))
+    for (const id of Object.keys(PANELS)) if (!seen.has(id)) l.closed.push(id)
     l.size = { ...d.size, ...l.size }; l.off = { ...d.off, ...l.off }; l.bars = l.bars ?? {}
     return l
   } catch { return d }
 }
 
-export type DockCtx = { showMenu(x: number, y: number, items: { label: string; key?: string; sep?: boolean; fn?: () => void }[], anchor?: HTMLElement): void; refresh(): void }
+export type DockCtx = {
+  showMenu(x: number, y: number, items: { label: string; key?: string; sep?: boolean; fn?: () => void }[], anchor?: HTMLElement): void; refresh(): void
+  color(): string; setColor(hex: string): void; newFrame(): void; refImage(): void
+}
 
-let api: { show(id: string): void } | null = null
-/** Traz um painel para a frente (usado por "Exportar…" e pela ferramenta Quadro). */
+let api: { show(id: string): void; frame(on: boolean): void } | null = null
+/** Traz um painel para a frente (usado por "Exportar…"). */
 export const showPanel = (id: string) => api?.show(id)
+/** A ferramenta Quadro abre os tamanhos prontos e fecha quando troca de ferramenta. */
+export const framePanel = (on: boolean) => api?.frame(on)
+
+// ---- lista de objetos agrupada por tipo, com busca
+let query = ''
+const shut = new Set<string>()
+export function treeExtras(keys: string[], name: (k: string) => string) {
+  if (!document.body.classList.contains('docked')) return null
+  const found = keys.filter(k => !query || name(k).toLowerCase().includes(query))
+  return ([['Sprites', 'fc'], ['Referências', 'r'], ['Notas', 'n']] as const).map(([title, kinds]) => {
+    const list = found.filter(k => kinds.includes(k[0])), head = document.createElement('button')
+    head.className = 'tgr'; head.hidden = !list.length; head.setAttribute('aria-expanded', String(!shut.has(title)))
+    head.innerHTML = icon(shut.has(title) ? 'chevr' : 'chevd') + '<span></span>'; head.lastElementChild!.textContent = title
+    head.onclick = () => { shut.has(title) ? shut.delete(title) : shut.add(title); dispatchEvent(new Event('kx-tree')) }
+    return { head, open: !shut.has(title), keys: list }
+  })
+}
 
 export function initDock(c: DockCtx) {
   const wide = matchMedia('(min-width:901px)')
   const app = document.getElementById('app')!, stage = document.getElementById('stage')!
   // quem tinha escolhido o painel de cores à esquerda começa com os lados trocados
   let L = load()
-  if (cfg.side === 'left' && !localStorage.getItem('kixel-docks')) {[L.zones.left, L.zones.right] = [L.zones.right, L.zones.left];[L.size.left, L.size.right] = [L.size.right, L.size.left] }
-  const save = () => { try { localStorage.setItem('kixel-docks', JSON.stringify(L)) } catch { /* sem armazenamento */ } }
+  if (cfg.side === 'left' && !localStorage.getItem('kixel-docks2')) {[L.zones.left, L.zones.right] = [L.zones.right, L.zones.left];[L.size.left, L.size.right] = [L.size.right, L.size.left] }
+  const save = () => { try { localStorage.setItem('kixel-docks2', JSON.stringify(L)) } catch { /* sem armazenamento */ } }
   const el = (cls: string, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d }
 
-  const bodies: Record<string, HTMLElement> = {}
+  const bodies: Record<string, HTMLElement> = {}, tools: Record<string, HTMLElement> = {}
+  const top = topBar(c), extras = panelExtras(c)
+  extras.search.oninput = () => { query = extras.search.value.trim().toLowerCase(); dispatchEvent(new Event('kx-tree')) }
+  extras.search.onkeydown = e => e.stopPropagation()
   const zones = Object.fromEntries(ZONES.map(z => { const d = el('dzone'); d.dataset.zone = z; return [z, d] })) as unknown as Record<Zone, HTMLElement>
   const floats = el('dfloats'), hint = el('dhint'), park = el('dpark')
   park.hidden = true; hint.hidden = true
@@ -91,12 +116,13 @@ export function initDock(c: DockCtx) {
       park.append(body)
     }
     app.append(...Object.values(zones)); document.body.append(floats, hint, park)
+    top.mount(app, origin); extras.mount(bodies, tools, origin)
     document.body.classList.add('docked'); render(); c.refresh()
   }
   function disable() {
     if (!document.body.classList.contains('docked')) return
-    for (const [n, mark] of origin) mark.replaceWith(n)
-    origin = []; for (const n of [...Object.values(zones), floats, hint, park]) n.remove()
+    for (const [n, mark] of [...origin].reverse()) mark.replaceWith(n)
+    origin = []; top.unmount(); extras.unmount(); for (const n of [...Object.values(zones), floats, hint, park]) n.remove()
     for (const id of Object.keys(BARS)) document.getElementById(id)!.removeAttribute('style')
     app.removeAttribute('style'); document.body.classList.remove('docked'); c.refresh()
   }
@@ -118,6 +144,8 @@ export function initDock(c: DockCtx) {
     min.innerHTML = icon(gr.min ? 'chevr' : 'chevd'); min.title = gr.min ? 'Abrir painel' : 'Recolher painel'; min.setAttribute('aria-label', min.title)
     min.onclick = () => { gr.min = !gr.min; render() }
     ;(box.querySelector('.dclose') as HTMLElement).onclick = () => close(on)
+    if (on && tools[on]) box.querySelector('.dmin')!.before(tools[on])
+    box.dataset.on = on ?? ''; box.classList.toggle('single', shown.length === 1)
     for (const id of gr.tabs) { const body = bodies[id]; body.hidden = id !== on; box.append(body) }
     box.dataset.where = where
     return Object.assign(box, { gr })
@@ -230,7 +258,7 @@ export function initDock(c: DockCtx) {
   }
   function drag(handle: HTMLElement, id: string, click: () => void) {
     handle.onpointerdown = e => {
-      if (e.button !== 0 || (handle.classList.contains('dhead') && (e.target as HTMLElement).closest('button'))) return
+      if (e.button !== 0 || (handle.classList.contains('dhead') && (e.target as HTMLElement).closest('button,input,label'))) return
       e.stopPropagation(); e.preventDefault()
       const x0 = e.clientX, y0 = e.clientY
       const box = handle.closest('.dgroup') as GBox, r = box.getBoundingClientRect()
@@ -318,6 +346,11 @@ export function initDock(c: DockCtx) {
     if (id === 'previa') setFloat(true)
     if (L.closed.includes(id)) {
       L.closed = L.closed.filter(t => t !== id)
+      if (ON_DEMAND.includes(id)) {
+        const near = L.float.find(x => x.tabs.some(t => ON_DEMAND.includes(t)))
+        if (near) near.tabs.push(id); else L.float.push({ ...g([id]), x: -304, y: 56, w: 292, h: Math.min(560, innerHeight - 260) })
+        return
+      }
       const d = DEFAULT(), z = ZONES.find(z => d.zones[z].some(x => x.tabs.includes(id)))
       const mates = z ? d.zones[z].find(x => x.tabs.includes(id))!.tabs : []
       const near = [...ZONES.flatMap(z => L.zones[z]), ...L.float].find(x => x.tabs.some(t => mates.includes(t)))
@@ -330,6 +363,10 @@ export function initDock(c: DockCtx) {
     for (const z of ZONES) for (const x of L.zones[z]) if (x.tabs.includes(id)) { x.on = id; x.min = false; L.off[z] = false }
     for (const x of L.float) if (x.tabs.includes(id)) { x.on = id; x.min = false }
     render()
+  }
+  let auto = false
+  function frame(on: boolean) {
+    if (on) { auto = isClosed('quadro'); show('quadro') } else if (auto) { auto = false; close('quadro') }
   }
   function reset() { L = DEFAULT(); setStrip(true); setFloat(true); render(); c.refresh() }
   function swap() {
@@ -353,7 +390,6 @@ export function initDock(c: DockCtx) {
       b.innerHTML = icon(ic); b.title = title; b.setAttribute('aria-label', title); b.setAttribute('aria-pressed', String(!L.off[z]))
       b.onclick = () => { L.off[z] = !L.off[z]; render() }
     }
-    const m = document.getElementById('pmenu')!; m.innerHTML = icon('layout'); m.onclick = () => menu(m)
   }
   addEventListener('keydown', e => {
     if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.target !== document.body || !document.body.classList.contains('docked') || document.body.dataset.view !== 'editor' || document.getElementById('setwin')) return
@@ -362,10 +398,13 @@ export function initDock(c: DockCtx) {
     for (const z of ZONES) L.off[z] = !all
     render()
   })
+  addEventListener('kx-panelmenu', () => queueMicrotask(() => menu(document.getElementById('homebtn')!)))
+  addEventListener('kx-show', e => show((e as CustomEvent<string>).detail))
+  for (const b of document.querySelectorAll<HTMLElement>('[data-show]')) b.onclick = () => { document.getElementById('cmorepop')!.hidden = true; show(b.dataset.show!) }
   addEventListener('dock-reset', reset)
   addEventListener('dock-swap', swap)
 
-  api = { show }
+  api = { show, frame }
   // a linha do tempo e a prévia aparecem e somem sozinhas: redesenha quando isso muda
   const seen = new MutationObserver(() => queueMicrotask(render))
   for (const id of ['strip', 'fprev']) seen.observe(document.getElementById(id)!, { attributes: true, attributeFilter: ['hidden'] })
