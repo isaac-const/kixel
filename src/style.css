@@ -807,7 +807,6 @@ h4 small{font:500 11px var(--f-ui);color:var(--mut);letter-spacing:0;margin-left
   .dk button,.dk select{border-color:transparent;border-radius:6px}
 
   /* ---- objetos: sem fundo, soltos sobre a tela */
-  .dzone[data-zone=left],.dzone[data-zone=left] .dgroup{background:var(--bg);border-color:transparent}
   .dk[data-p=objetos]{display:flex;flex-direction:column;padding:0 12px 10px}
   .dk[data-p=objetos][hidden],.dgroup.min .dk[data-p=objetos]{display:none}
   .dk .lhead{display:none}
