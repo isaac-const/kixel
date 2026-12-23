@@ -118,7 +118,7 @@
         <label class="f"><i>Nome</i><input id="fname" spellcheck="false" /></label>
         <div class="g4"><label class="f m"><i>X</i><input id="px" type="number" step="1" /></label><label class="f m"><i>Y</i><input id="py" type="number" step="1" /></label><label class="f m"><i>L</i><input id="pw" type="number" min="1" max="2048" /></label><label class="f m"><i>A</i><input id="ph" type="number" min="1" max="2048" /></label></div>
         <label class="f" id="durrow" hidden><i>Duração (ms)</i><input id="fdur" type="number" min="10" step="10" placeholder="padrão" /></label>
-        <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar em contêiner (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="trim" data-icon="crop" title="Aparar: tira as bordas vazias em volta do desenho">Aparar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
+        <div class="tgrid fbtns"><button id="dup" data-icon="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button id="group" data-icon="group" title="Agrupar (Ctrl+G)">Agrupar</button><button id="mkanim" data-icon="film" title="Criar animação com os quadros selecionados">Animar</button><button id="trim" data-icon="crop" title="Aparar: tira as bordas vazias em volta do desenho">Aparar</button><button id="del" data-icon="del" title="Excluir (Delete)">Excluir</button></div>
       </section>
 
       <section id="s-bg"><h4>Fundo do quadro</h4>
@@ -191,7 +191,7 @@
           <p id="animnote" class="hint"></p>
           <div id="animopts">
             <div class="row"><label class="f m"><i>FPS</i><input id="fps" type="number" min="1" max="120" value="8" /></label></div>
-            <div id="animtags" class="atags side" aria-label="Ações (tags) da animação"></div>
+            <div id="animtags" class="atags inpanel" aria-label="Ações (tags) da animação"></div>
             <div class="row"><button id="animtl" class="primary" data-icon="listord" title="Mudar a ordem e criar tags como andar e atacar">Ordem e tags</button></div>
             <div class="row"><button id="animnew" data-icon="plus">Duplicar o último quadro</button></div>
             <div class="row" id="orderrow" hidden><button id="animorder" data-icon="up" title="Voltar a ordenar pela posição na tela">Ordem pela posição na tela</button></div>

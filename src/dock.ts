@@ -56,7 +56,7 @@ function load(): Layout {
 
 export type DockCtx = {
   showMenu(x: number, y: number, items: { label: string; key?: string; sep?: boolean; fn?: () => void }[], anchor?: HTMLElement): void; refresh(): void
-  color(): string; setColor(hex: string): void; newFrame(): void; refImage(): void
+  color(): string; setColor(hex: string): void; newFrame(): void; newGroup(): void; refImage(): void
 }
 
 let api: { show(id: string): void; frame(on: boolean): void } | null = null
@@ -68,6 +68,7 @@ export const framePanel = (on: boolean) => api?.frame(on)
 // ---- lista de objetos agrupada por tipo, com busca
 let query = ''
 const shut = new Set<string>()
+export const searching = () => !!query
 export function treeExtras(keys: string[], name: (k: string) => string) {
   if (!document.body.classList.contains('docked')) return null
   const found = keys.filter(k => !query || name(k).toLowerCase().includes(query))
@@ -406,8 +407,11 @@ export function initDock(c: DockCtx) {
 
   api = { show, frame }
   // a linha do tempo e a prévia aparecem e somem sozinhas: redesenha quando isso muda
-  const seen = new MutationObserver(() => queueMicrotask(render))
-  for (const id of ['strip', 'fprev']) seen.observe(document.getElementById(id)!, { attributes: true, attributeFilter: ['hidden'] })
+  // (o observador avisa até quando o mesmo valor é gravado de novo: sem comparar, os painéis eram remontados sem parar)
+  const selfHiding = ['strip', 'fprev'].map(id => document.getElementById(id)!), shownKey = () => selfHiding.map(n => +n.hidden).join()
+  let was = shownKey()
+  const seen = new MutationObserver(() => { const k = shownKey(); if (k !== was) { was = k; queueMicrotask(render) } })
+  for (const n of selfHiding) seen.observe(n, { attributes: true, attributeFilter: ['hidden'] })
   onCfg(() => render())
   new ResizeObserver(() => { if (document.body.classList.contains('docked')) { placeBars(); [...floats.children].forEach(b => place(b as HTMLElement, (b as GBox).gr as Float)) } }).observe(stage)
   wide.addEventListener('change', () => (wide.matches ? enable() : disable()))

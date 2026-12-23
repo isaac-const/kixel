@@ -112,7 +112,7 @@ export function panelExtras(c: DockCtx) {
         const r = add.getBoundingClientRect()
         c.showMenu(r.right, r.bottom + 4, [
           { label: 'Novo quadro', fn: c.newFrame }, { label: 'Nova animação', fn: () => byId('addanim').click() },
-          { label: 'Novo contêiner', fn: () => byId('addcont').click() }, { label: 'Nova nota', fn: () => byId('addnote').click() },
+          { label: 'Novo grupo', fn: c.newGroup }, { label: 'Novo contêiner', fn: () => byId('addcont').click() }, { label: 'Nova nota', fn: () => byId('addnote').click() },
           { label: 'Imagem de referência', fn: c.refImage }
         ], add)
       }

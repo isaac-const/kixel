@@ -790,6 +790,11 @@ export const ES: Record<string, string> = {
   'Parado': 'Quieto',
   'Pulo': 'Salto',
   'moeda': 'moneda',
+  'Grupo': 'Grupo',
+  'Grupo criado.': 'Grupo creado.',
+  'Grupo desfeito.': 'Grupo deshecho.',
+  'Novo grupo': 'Nuevo grupo',
+  'Selecione algo para agrupar.': 'Selecciona algo para agrupar.',
   'coração': 'corazón',
   'pedra': 'piedra',
   'Ideias de cor': 'Ideas de color'

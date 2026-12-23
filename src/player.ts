@@ -176,7 +176,8 @@ export function initPlayers(c: PlayerCtx) {
       p.none.style.display = n ? 'none' : ''
       if (f) drawInto(p.cv, f)
       p.title.textContent = c.cname(k); p.count.textContent = n ? `${p.idx + 1} / ${n}` : '0 / 0'
-      p.play.innerHTML = icon(k.paused ? 'play' : 'pause'); p.mode.setAttribute('aria-pressed', String(world))
+      const pi = k.paused ? 'play' : 'pause'; if (p.play.dataset.i !== pi) { p.play.dataset.i = pi; p.play.innerHTML = icon(pi) }   // só troca quando muda: recriar o ícone a cada quadro fazia ele piscar e perder o clique
+      p.mode.setAttribute('aria-pressed', String(world))
       if (document.activeElement !== p.spd) p.spd.value = String(+speed.toFixed(2))
       p.durLbl.textContent = n ? `Duração ${p.idx + 1}` : 'Duração'; p.durIn.placeholder = String(Math.round(1000 / fps))
       if (document.activeElement !== p.durIn) p.durIn.value = f?.dur ? String(f.dur) : ''

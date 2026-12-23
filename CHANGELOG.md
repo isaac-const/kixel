@@ -9,6 +9,8 @@ Todas as mudanças importantes do Kixel ficam aqui. O formato segue o [Keep a Ch
 - **Linha do tempo nova:** lista de animações e quadros numa régua de tempo, com a largura seguindo a duração.
 - **Janela de prévia** sempre à vista, com quadro anterior, tocar e próximo.
 - Botões e tecla Tab para esconder os painéis.
+- **Grupos:** pastas na lista de objetos, uma dentro da outra, criadas com Ctrl+G, pelo menu do item ou por "Novo grupo".
+- Cada espaço de trabalho reabre na mesma posição e no mesmo quadro.
 
 ### Alterado
 - Visual novo no computador: barra única em cima, objetos agrupados com busca, cor aberta no painel, barra "No quadro", camadas compactas e xadrez escuro. Quadro, Animação e Exportar abrem sob demanda.
@@ -16,6 +18,13 @@ Todas as mudanças importantes do Kixel ficam aqui. O formato segue o [Keep a Ch
 - No computador, os outros quadros da animação em edição ficam menores, apagados e sem xadrez (um clique escolhe o quadro e a tela acompanha), e o contorno da animação só aparece quando ela é escolhida.
 - A régua da linha do tempo marca de 125 em 125 ms.
 - Ícone do onion skin.
+
+### Corrigido
+- Os painéis eram remontados sem parar, com ícones piscando e cliques perdidos.
+- A prévia e os painéis soltos apareciam na tela inicial.
+- Teclas, colar e soltar na tela inicial alteravam o editor escondido.
+- Linha do tempo cortada em janelas estreitas, ações da animação empilhadas, nomes encavalados no zoom baixo e controles cortados no player do celular.
+- Desagrupar mantém o que estava dentro no grupo de cima.
 
 ## [1.0.0] - 2026-11-24
 

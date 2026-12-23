@@ -293,6 +293,7 @@ body[data-view=editor] #home{display:none}
 .tgl.top{width:32px;padding:0;justify-content:center}
 .nf{gap:3px;padding:0 7px}.nf input{width:26px}
 .aplayer .actl{gap:6px}.aplayer .actl button{width:32px;height:32px}
+.aplayer.mini .actl .fp{display:none}
 .aplayer .aspd{display:flex;align-items:center;justify-content:space-between;color:var(--mut);font:500 11.5px var(--f-ui)}
 .aplayer .spd{margin-left:0}.aplayer .spd button{width:26px;height:26px}.aplayer .spd em{min-width:38px}
 .aplayer .fp{margin-left:auto}
@@ -371,7 +372,7 @@ details.acc>summary{min-height:38px}details.acc>summary span[data-icon]{display:
 .slide span{min-width:74px}
 
 /* tags de animação e organizador de frames */
-.aplayer .atags,.atags.side{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
+.aplayer .atags,.atags.inpanel{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
 .atags .tg{height:24px;padding:0 9px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--mut);font:500 11px var(--f-ui);cursor:pointer;display:inline-flex;align-items:center;gap:4px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .atags .tg:hover{color:var(--ink)}.atags .tg.on{background:var(--acc);border-color:var(--acc);color:#07201a;font-weight:600}
 .atags .tg.org{padding:0 7px}.atags .tg svg{width:14px;height:14px}
@@ -815,15 +816,16 @@ h4 small{font:500 11px var(--f-ui);color:var(--mut);letter-spacing:0;margin-left
   .dk #tree{padding:0;overflow-y:auto}
   .dk #tree .tgr{display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;height:28px;min-height:28px;margin-top:6px;padding:0 4px;border:0;background:none;color:var(--mut);font:650 11.5px var(--f-ui)}
   .dk #tree .tgr[hidden]{display:none}.dk #tree .tgr svg{width:13px;height:13px}
-  .dk #tree .tr{height:42px;border-radius:8px;gap:10px;padding-left:calc(6px + var(--d,0) * 16px)}
+  .dk #tree .tr{height:42px;border-radius:8px;gap:10px;padding-left:calc(6px + var(--d,0) * 12px)}
   .dk #tree .tr canvas{width:36px;height:36px;padding:4px;box-sizing:border-box;background:none;object-fit:contain;flex:none;image-rendering:pixelated}
   .dk #tree .tr.hasth>.ic:nth-of-type(2){display:none}
-  .dk #tree .tr.hasth>.ic:first-child{width:0;overflow:hidden;opacity:0;margin-right:-10px}
-  .dk #tree .tr.hasth:hover>.ic:first-child{width:14px;opacity:1;margin-right:-4px}
+  .dk #tree .tr>.tg-open,.dk #tree .tr>.tw{width:14px;flex:none;margin-right:-6px;display:grid;place-items:center}
+  .dk #tree .tr>.tg-open svg{width:14px;height:14px}
+  .dk #tree .tr.grp>.ic:not(.tg-open){width:36px;flex:none;display:grid;place-items:center}
   .dk #tree .tr.on{background:color-mix(in srgb,var(--acc) 13%,transparent)}
   .dk #tree .tr .e{color:var(--mut)}
   .dk #tree .tr[data-key^="f:"] .e,.dk #tree .tr[data-key^="r:"] .e{display:none}
-  .dk #tree .tr.hasnth>.ic{display:none}
+  .dk #tree .tr.hasnth>.ic:not(.tg-open){display:none}
   .dk #tree .nth{width:22px;height:22px;margin:0 7px;border-radius:4px;flex:none;background-image:repeating-linear-gradient(#0000 0 4px,#1a1c2c55 4px 5px);background-clip:content-box;box-sizing:border-box}
 
   /* ---- cor */
@@ -869,7 +871,7 @@ h4 small{font:500 11px var(--f-ui);color:var(--mut);letter-spacing:0;margin-left
   .dk[data-p=camadas] #s-layers .f:has(#lblend){width:auto;padding:0}.dk[data-p=camadas] #s-layers .f:has(#lblend)>i{display:none}
   .dk[data-p=camadas] #lblend{text-align:left;text-align-last:left;padding:0 8px;background:var(--p2);min-height:30px;height:30px;width:88px;max-width:none}
   .dk[data-p=cor] #recent button.on{outline:0;box-shadow:none}
-  .dk #tree .tr[data-key^="r:"]:not(:hover):not(:focus-within) .ab:not(.keep){width:0;margin-left:-10px;overflow:hidden}
+  .dk #tree .tr:not(:hover):not(:focus-within) .ab:not(.keep){width:0;margin-left:-10px;overflow:hidden}
   .lopn{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--p2)}
   .lopn svg{width:14px;height:14px;color:var(--mut)}.lopn span{display:grid}.lopn em{font-style:normal;color:var(--mut)}
   .lopn input{width:3ch;background:none;border:0;outline:0;padding:0;font:600 12.5px var(--f-ui);color:var(--ink);-moz-appearance:textfield;appearance:textfield}
@@ -899,9 +901,9 @@ h4 small{font:500 11px var(--f-ui);color:var(--mut);letter-spacing:0;margin-left
   #strip .sbar select,#strip .sbar .ddbtn{height:30px;min-height:30px;border:0;border-radius:6px;background:var(--p2);font-size:12.5px}
   #strip .sscroll{padding:4px 14px 8px}
   @container (max-width:560px){
-    #strip:not([hidden]){flex-direction:column}
-    #strip .sanims{width:auto;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}
-    #strip .sbar{flex-wrap:wrap;height:auto;padding:4px 8px}
+    #strip .sanims{width:124px}#strip .sa small,#strip .stime,#strip .vsep{display:none}
+    #strip .sbar{padding:0 6px;gap:2px;overflow-x:auto;scrollbar-width:none}#strip .sbar>button{width:26px}
+    #strip .sfps{padding:0 6px;margin:0}#strip .sbar select,#strip .sbar .ddbtn{width:108px;padding-left:6px;padding-right:2px}
   }
 
   .dfloats .dgroup{position:fixed;z-index:20;border:1px solid var(--line);box-shadow:0 12px 32px #0008;max-height:92vh}
@@ -912,3 +914,6 @@ h4 small{font:500 11px var(--f-ui);color:var(--mut);letter-spacing:0;margin-left
   .dhint.free{border-style:dashed;background:none}.dhint[hidden]{display:none}
   body.dragging{cursor:grabbing}
 }
+
+/* na tela inicial nada do editor fica por cima (as docas soltas moram no body) */
+body[data-view=home] :is(.dfloats,.dhint){display:none}

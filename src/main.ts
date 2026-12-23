@@ -171,12 +171,12 @@ function fitRect(b: { x: number; y: number; w: number; h: number }, pad = 0.9, a
   if (animate) flyTo(b.x + b.w / 2, cy, nz); else { anim = null; cam = { x: b.x + b.w / 2, y: cy, zoom: nz }; invalidate() }
 }
 const fitAll = (animate = true) => { const b = doc.bounds(); if (b) fitRect(boundsOf([b, ...doc.conts.values()]), 0.85, animate) }
-const focusFrame = (f: { x: number; y: number; w: number; h: number }) => flyTo(f.x + f.w / 2, f.y + f.h / 2, Math.max(8, (Math.min(cssW, cssH) * 0.7) / Math.max(f.w, f.h)))
+const focusFrame = (f: { x: number; y: number; w: number; h: number }) => flyTo(f.x + f.w / 2, f.y + f.h / 2, Math.max(8, Math.min(32, (Math.min(cssW, cssH) * 0.7) / Math.max(f.w, f.h))))   // no máximo 32×: um quadro de 8 px não ocupa a tela toda
 
 // ================================================================ histórico por "fotos" das propriedades
 const FK = ['x', 'y', 'name', 'bg', 'palId', 'parent', 'hidden', 'trace', 'activeLayer', 'dur'] as const
 const RK = ['x', 'y', 'w', 'h', 'opacity', 'locked', 'above', 'hidden', 'name', 'parent'] as const
-const CK = ['x', 'y', 'w', 'h', 'name', 'parent', 'collapsed', 'anim', 'order', 'pmode', 'loop', 'tags'] as const
+const CK = ['x', 'y', 'w', 'h', 'name', 'parent', 'collapsed', 'anim', 'group', 'order', 'pmode', 'loop', 'tags', 'tag', 'fps'] as const
 const NK = ['x', 'y', 'w', 'h', 'text', 'color', 'size'] as const
 type Snap = { f: Map<number, any>; r: Map<number, any>; c: Map<number, any>; n: Map<number, any>; z?: string[] }
 const pickKeys = (o: any, keys: readonly string[]) => { const out: any = {}; for (const k of keys) out[k] = o[k]; return out }
@@ -600,17 +600,60 @@ function createAnimation() {
   if (!selFrames().length) { toast('Selecione os quadros da animação (Shift + clique).'); return }
   const k = groupSelection(freeName(tr('Animação'), new Set([...doc.conts.values()].map(cname)))); if (k) setAnim(k, true)
 }
+// ---------------------------------------------------------------- grupos: pastas na lista de objetos, aninháveis
+type Item = Frame | Ref | Cont
+const itemOf = (k: string): Item | undefined => { const id = Number(k.slice(2)); return k[0] === 'f' ? doc.frames.get(id) : k[0] === 'r' ? doc.refs.find(r => r.id === id) : k[0] === 'c' ? doc.conts.get(id) : undefined }
+/** O que entra num grupo: um quadro de sprite leva o sprite inteiro, para a animação não se desmontar. */
+function unitOf(k: string): string {
+  for (let p = itemOf(k)?.parent; p !== undefined; p = doc.conts.get(p)?.parent) { const c = doc.conts.get(p); if (!c || c.group) break; k = 'c:' + c.id }
+  return k
+}
+/** O que está selecionado, em chaves da lista de objetos. */
+const selectionKeys = () => S.selCont ? ['c:' + S.selCont.id] : S.selRef ? ['r:' + S.selRef.id] : selFrames().map(f => 'f:' + f.id)
+/** Põe os itens num grupo novo (ou cria um vazio, abaixo de tudo). */
+function makeGroup(keys: string[] = selectionKeys()) {
+  const units = [...new Set(keys.filter(k => itemOf(k)).map(unitOf))]
+  const fr: Frame[] = [], rf: Ref[] = [], cs: Cont[] = []
+  for (const k of units) { const o = itemOf(k)!; if (k[0] === 'f') fr.push(o as Frame); else if (k[0] === 'r') rf.push(o as Ref); else cs.push(o as Cont) }
+  const items: Item[] = [...fr, ...rf, ...cs]
+  const parents = new Set(items.map(o => o.parent)), parent = parents.size === 1 ? [...parents][0] : undefined
+  const all = doc.bounds(), pad = items.length ? 8 : 0
+  const box = items.length ? boundsOf(items) : { x: Math.floor(cam.x) - 8, y: all ? Math.ceil(all.y + all.h) + 16 : Math.floor(cam.y) - 8, w: 16, h: 16 }
+  const before = snap(fr, rf, cs, true)
+  const g = doc.addCont(Math.round(box.x - pad), Math.round(box.y - pad), Math.round(box.w + pad * 2), Math.round(box.h + pad * 2), freeName(tr('Grupo'), new Set([...doc.conts.values()].map(cname))))
+  g.group = true; g.parent = parent
+  for (const o of items) o.parent = g.id
+  // o grupo ocupa na lista o lugar do item que estava mais em cima
+  const top = Math.max(-1, ...units.map(k => doc.zorder.indexOf(k)))
+  if (top >= 0) { doc.zorder.pop(); doc.zorder.splice(top + 1, 0, 'c:' + g.id) }
+  const after = snap(fr, rf, [g, ...cs], true), data = { ...pickKeys(g, CK), id: g.id }
+  doc.push({
+    undo() { applySnap(before); const k = doc.conts.get(data.id); if (k) doc.removeCont(k); clearSel(); touch() },
+    redo() { if (!doc.conts.has(data.id)) doc.addCont(data.x, data.y, data.w, data.h, data.name, data.id); applySnap(after) }
+  })
+  selectCont(g); touch(); toast('Grupo criado.')
+  return g
+}
+/** Faz a caixa de cada grupo (e dos grupos acima dele) voltar a envolver o que está dentro. Chamar dentro de `change`. */
+function fitGroups(ids: (number | undefined)[]) {
+  for (const id of ids) for (let g = id === undefined ? undefined : doc.conts.get(id); g?.group; g = g.parent === undefined ? undefined : doc.conts.get(g.parent)) {
+    const m = doc.members(g.id), items = [...m.frames, ...m.refs, ...[...doc.conts.values()].filter(k => k.parent === g!.id)]
+    if (!items.length) continue
+    const b = boundsOf(items); g.x = Math.round(b.x - 8); g.y = Math.round(b.y - 8); g.w = Math.round(b.w + 16); g.h = Math.round(b.h + 16)
+  }
+}
+/** Desfaz o contêiner ou grupo: o que estava dentro sobe para onde ele estava. */
 function ungroup(c: Cont) {
-  const m = doc.members(c.id), before = snap(m.frames, m.refs, [c], true), data = { ...pickKeys(c, CK), id: c.id }
-  for (const f of m.frames) f.parent = undefined
-  for (const r of m.refs) r.parent = undefined
+  const m = doc.members(c.id), kids = [...doc.conts.values()].filter(k => k.parent === c.id), inside: Item[] = [...m.frames, ...m.refs, ...kids]
+  const before = snap(m.frames, m.refs, [c, ...kids], true), data = { ...pickKeys(c, CK), id: c.id }
+  for (const o of inside) o.parent = c.parent
   doc.removeCont(c)
-  const after = snap(m.frames, m.refs, [], true)
+  const after = snap(m.frames, m.refs, kids, true)
   doc.push({
     undo() { if (!doc.conts.has(data.id)) doc.addCont(data.x, data.y, data.w, data.h, data.name, data.id); applySnap(before) },
     redo() { applySnap(after); const k = doc.conts.get(data.id); if (k) doc.removeCont(k); touch() }
   })
-  clearSel(); touch(); toast('Contêiner desfeito.')
+  clearSel(); touch(); toast(data.group ? 'Grupo desfeito.' : 'Contêiner desfeito.')
 }
 function fitContainer(c: Cont) {
   const m = doc.members(c.id), items = [...m.frames, ...m.refs]; if (!items.length) return
@@ -786,7 +829,7 @@ async function openProject(file: Blob, quiet = false) {
   let d
   try { d = await parseProject(file) } catch (e) { toast('Não consegui abrir: ' + (e as Error).message); return }
   resetDoc()
-  for (const c of d.conts) { const k = doc.addCont(c.x, c.y, c.w, c.h, c.name, c.id); Object.assign(k, { parent: c.parent, collapsed: c.collapsed, anim: c.anim, fps: c.fps, speed: c.speed, paused: c.paused, order: c.order, pmode: c.pmode, loop: c.loop, tags: c.tags, tag: c.tag }) }
+  for (const c of d.conts) { const k = doc.addCont(c.x, c.y, c.w, c.h, c.name, c.id); Object.assign(k, { parent: c.parent, collapsed: c.collapsed, group: c.group, anim: c.anim, fps: c.fps, speed: c.speed, paused: c.paused, order: c.order, pmode: c.pmode, loop: c.loop, tags: c.tags, tag: c.tag }) }
   for (const fr of d.frames) {
     const g = doc.addFrame(fr.x, fr.y, fr.w, fr.h, fr.id)
     Object.assign(g, { name: fr.name, dur: fr.dur, bg: fr.bg, palId: fr.palId, parent: fr.parent, hidden: fr.hidden, trace: !!fr.trace, activeLayer: fr.activeLayer ?? 1 })
@@ -1684,7 +1727,7 @@ function menuItems(wx: number, wy: number): MenuItem[] {
     add('Copiar', () => copyFrames(), 'Ctrl+C'); add('Colar aqui', () => pasteFrames({ x: Math.round(wx), y: Math.round(wy) }), 'Ctrl+V', !frameClip)
     add('Duplicar', duplicateSelection, 'Ctrl+D'); add('Aparar bordas vazias', trimFrames); sep()
     add('Trazer para frente', () => reorder(true), 'Ctrl+]'); add('Enviar para trás', () => reorder(false), 'Ctrl+['); sep()
-    add('Agrupar em contêiner', () => void groupSelection(), 'Ctrl+G'); add('Criar animação com estes quadros', createAnimation)
+    add('Agrupar', () => void makeGroup(), 'Ctrl+G'); add('Criar animação com estes quadros', createAnimation)
     if (fr.some(f => f.parent !== undefined)) add('Tirar do contêiner', removeFromContainer); sep()
     add('Espelhar na horizontal', () => transformFrames('h'), 'Shift+H'); add('Espelhar na vertical', () => transformFrames('v'), 'Shift+V'); add('Girar 90°', () => transformFrames('r'), 'Shift+R'); sep()
     if (n === 1) add('Renomear', () => ui.renameSelected(), 'F2')
@@ -1998,7 +2041,9 @@ ov.addEventListener('wheel', e => {
 // colar imagem: só vale com Ctrl+V de verdade (no Linux o botão do meio também dispara "paste")
 let lastPasteKey = 0
 let nudgeBefore: Snap | null = null, nudgeTimer = 0, nudgeList: Frame[] = []
+const atHome = () => document.body.dataset.view === 'home'
 window.addEventListener('keydown', e => {
+  if (atHome()) return   // na tela inicial o editor está escondido: tecla nenhuma pode mexer no desenho
   if (e.key === 'Alt' && S.hover && ['pencil','eraser','shade','fill'].includes(S.tool) && (doc.hit(S.hover.wx,S.hover.wy) || doc.hitRef(S.hover.wx,S.hover.wy))) ov.style.cursor = 'copy'
   const tg = e.target as HTMLInputElement
   const typing = tg?.tagName === 'TEXTAREA' || (tg?.tagName === 'INPUT' && !['checkbox', 'range', 'color', 'button', 'file'].includes(tg.type))
@@ -2023,7 +2068,7 @@ window.addEventListener('keydown', e => {
   if (mod && k === 'a' && S.tool === 'marquee') { e.preventDefault(); pxSelectAll(); return }
   if (mod && k === 'd') { e.preventDefault(); duplicateSelection(); return }
   if (mod && k === 'a') { e.preventDefault(); selectFrames([...doc.frames.values()].filter(f => !f.hidden)); return }
-  if (mod && k === 'g') { e.preventDefault(); if (e.shiftKey) { syncSel(); if (S.selCont) ungroup(S.selCont) } else groupSelection(); return }
+  if (mod && k === 'g') { e.preventDefault(); if (e.shiftKey) { syncSel(); if (S.selCont) ungroup(S.selCont) } else { syncSel(); if (selectionKeys().length) makeGroup(); else toast('Selecione algo para agrupar.') } return }
   if (e.key === 'F2') { e.preventDefault(); ui.renameSelected(); return }
   if (pathT && e.key === 'Escape') { e.preventDefault(); pathCancel(); return }
   if (pathT && e.key === 'Enter') { e.preventDefault(); pathFinish(false); return }
@@ -2064,8 +2109,10 @@ window.addEventListener('keydown', e => {
 })
 window.addEventListener('keyup', e => { if (e.code === 'Space') { S.spaceDown = false; ui.toolChanged(S.tool) } })
 window.addEventListener('dragover', e => e.preventDefault())
-window.addEventListener('drop', e => { e.preventDefault(); const f = [...(e.dataTransfer?.files ?? [])].find(x => x.type.startsWith('image/')); if (f) void loadImage(f, f.name) })
+window.addEventListener('drop', e => { e.preventDefault(); if (atHome()) return; const f = [...(e.dataTransfer?.files ?? [])].find(x => x.type.startsWith('image/')); if (f) void loadImage(f, f.name) })
 window.addEventListener('paste', e => {
+  if (atHome()) return
+  
   if (performance.now() - lastPasteKey > 1500) return   // ignora colagens que não vieram do teclado (ex.: botão do meio)
   const it = [...(e.clipboardData?.items ?? [])].find(x => x.type.startsWith('image/')); const f = it?.getAsFile()
   if (f) { void loadImage(f, 'colado'); return }
@@ -2123,7 +2170,7 @@ function drawOverlay() {
   for (const c of doc.conts.values()) { // contêineres
     if (c.x > vr.maxx || c.x + c.w < vr.minx || c.y > vr.maxy || c.y + c.h < vr.miny) continue
     const r = rectPx(c), on = S.selCont === c
-    if (docked() && c.anim && !on) continue   // no computador a animação só ganha contorno quando é escolhida
+    if (docked() && (c.anim || c.group) && !on) continue   // no computador, animação e grupo só ganham contorno quando escolhidos
     octx.strokeStyle = on ? ACC : 'rgba(141,147,165,0.55)'; octx.lineWidth = on ? 2 : 1; octx.setLineDash(on ? [] : [6, 4]); octx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h); octx.setLineDash([])
     label(cname(c), r.x, r.y - 4, on ? ACC_INK : '#cfd3de', on ? ACC : '#2a2c37', { k: 'c', id: c.id }, Math.max(80, r.w))
     if (on) for (const p of Object.values(handlePoints(c, false))) handle(p[0], p[1])
@@ -2138,7 +2185,10 @@ function drawOverlay() {
     octx.stroke()
   }
   const near = doc.query(vr.minx, vr.miny, vr.maxx, vr.maxy)   // nomes dos quadros (clicáveis)
-  if (z >= 1 && near.length <= 150) for (const f of near) { const a = rectPx(R.dim?.get(f) ?? f); label(fname(f), a.x, a.y - 4, selSet.has(f) ? ACC : MUT, null, { k: 'f', id: f.id }, Math.max(70, a.w)) }
+  if (z >= 1 && near.length <= 150) for (const f of near) {
+    const a = rectPx(R.dim?.get(f) ?? f), sel = selSet.has(f)
+    if (sel || a.w >= 44) label(fname(f), a.x, a.y - 4, sel ? ACC : MUT, null, { k: 'f', id: f.id }, sel ? Math.max(70, a.w) : a.w)   // nome que não cabe não aparece, para não encavalar
+  }
   else for (const f of selSet) { const a = rectPx(f); label(fname(f), a.x, a.y - 4, ACC, null, { k: 'f', id: f.id }, Math.max(70, a.w)) }
   for (const f of selSet) { const a = rectPx(f); octx.strokeStyle = ACC; octx.lineWidth = 2; octx.strokeRect(a.x - 1, a.y - 1, a.w + 2, a.h + 2) }
   if (selSet.size === 1 && S.sel && !(rs && rs.kind === 'f')) {
@@ -2333,7 +2383,7 @@ const ui = initUI({
   core: {
     syncStrip: () => strip?.sync(), invalidate, touch, syncSel, selFrames, selectFrame, selectFrames, selectRef, selectCont, clearSel, selectNote, snap, commitSnap, change,
     adjustColors, invertColors, outlineAuto, colorRamp, fname, cname, flyTo, focusFrame, fitRect, fitAll, stepZoom, snapZoom, getCam: () => cam, stageSize: () => ({ w: cssW, h: cssH }),
-    placeFrame, setLastPreset: (w: number, h: number) => { lastPreset = { w, h } }, deleteSelection, duplicateSelection, trimFrames, outlineInner, groupSelection, ungroup, fitContainer, reshapeFrame,
+    placeFrame, setLastPreset: (w: number, h: number) => { lastPreset = { w, h } }, deleteSelection, duplicateSelection, trimFrames, outlineInner, groupSelection, makeGroup, fitGroups, ungroup, fitContainer, reshapeFrame,
     openTimeline: (k: Cont) => timeline.open(k), setTag, tagAdd, layerSetProp, importSheet, layerAdd, layerDup, layerDel, layerMove, layerToggle, layerRename, layerSetActive, loadImage, demoImage, removeRef, traceFit, pixelateRef, pinRef,
     openContext, uploadCount: () => R.uploadCount, frameColors, recolorFrames, recolorBegin, recolorEnd, alignFrames, distributeFrames, layersState, layerOpacityLive, layerCommit, layerMergeDown, layerReorder, importAseprite, sliceSheet, importPaletteFile, extractPalette, extractFramePalette, newAnimation, setAnimOrder, setAnim, exportGodot, importProjectFile, newWorkspace: () => void createWorkspace(), goHome, renameWs, exportPng, exportAs, animFrames, exportGif, exportAseAnim, animAddFrame, animSame, saveProject, openProject, copyPng, exportScale, removeNote, NOTE_COLORS, setTool, setColor, toast, paletteById, paletteOf, boundsOf, spawn, runBench, perfInfo, w2s, hit: () => labelRects
   }
@@ -2374,7 +2424,22 @@ async function autosave(force = false) {
 }
 setInterval(() => void autosave(), 2000)
 window.addEventListener('pagehide', () => void autosave(true))
-async function leaveCurrent() { if (!wsMeta) return; while (saving) await sleep(40); await autosave(true); while (saving) await sleep(40); void 0 }
+/** Onde a pessoa estava no espaço (tela e quadro escolhido), para reabrir no mesmo lugar. */
+function saveView() {
+  if (noAuto || !wsMeta || atHome()) return
+  store.set('kixel-view-' + wsMeta.id, JSON.stringify([cam.x, cam.y, cam.zoom, S.sel?.id ?? null]))
+}
+function restoreView(id: string) {
+  try {
+    const [x, y, zoom, sel] = JSON.parse(store.get('kixel-view-' + id) || 'null') ?? []
+    if (!(zoom > 0)) return
+    const f = sel === null ? undefined : doc.frames.get(sel); if (f) selectFrame(f)
+    anim = null; cam = { x, y, zoom: clampZoom(zoom) }; invalidate()
+  } catch { /* sem posição guardada */ }
+}
+setInterval(saveView, 2000)
+window.addEventListener('pagehide', saveView)
+async function leaveCurrent() { if (!wsMeta) return; saveView(); while (saving) await sleep(40); await autosave(true); while (saving) await sleep(40); void 0 }
 
 function makeStarterWorkspace() { makeStarter(); frameStarter() }
 async function enterWorkspace(id: string) {
@@ -2385,7 +2450,7 @@ async function enterWorkspace(id: string) {
   const blob = await W.getBlob(id)
   wsMeta = meta; lastSaveKey = ''
   setView('editor'); resize()
-  if (blob) { await openProject(blob, true); lastSaveKey = doc.version + ':' + R.uploadCount + ':' + doc.frames.size } else makeStarterWorkspace()
+  if (blob) { await openProject(blob, true); restoreView(id); lastSaveKey = doc.version + ':' + R.uploadCount + ':' + doc.frames.size } else makeStarterWorkspace()
   ui.setWsName(meta.name); invalidate()
 }
 async function showHome() {
@@ -2430,7 +2495,7 @@ strip = initStrip({
   current: () => {
     const sel = S.sel && doc.frames.get(S.sel.id) === S.sel ? S.sel : null, id = sel?.parent ?? S.selCont?.id
     const k = id === undefined ? undefined : doc.conts.get(id)
-    if (!k) return null
+    if (!k || k.group) return null
     // ao escolher um quadro de outra animação, ela passa a ser a ativa (trocar a tag em outro lugar não é desfeito)
     const t = tagOf(k), fresh = sel?.id !== stripSel; stripSel = sel?.id
     if (fresh && t && sel && !t.ids.includes(sel.id)) { const other = k.tags!.find(x => x.ids.includes(sel.id)); if (other) k.tag = other.id }
@@ -2445,7 +2510,7 @@ strip = initStrip({
     setAnimOrder(k, animFrames(k).map(f => (moved.has(f.id) ? ids[n++] : f.id))); ui.panels(true)
   },
   setFps: (k, v) => { k.fps = v; touch(); ui.panels(true) }, openTags: k => timeline.open(k),
-  anims: () => [...doc.conts.values()].filter(k => k.anim || k === S.selCont || k.id === S.sel?.parent).flatMap(k => {
+  anims: () => [...doc.conts.values()].filter(k => !k.group && (k.anim || k === S.selCont || k.id === S.sel?.parent)).flatMap(k => {
     const all = animFrames(k)
     if (!k.tags?.length) return all.length ? [{ k, frames: all, name: cname(k), on: true, pick: () => goSibling(all[0]) }] : []
     return k.tags.map(t => { const frames = all.filter(f => t.ids.includes(f.id)); return { k, frames, name: t.name, on: k.tag === t.id, pick: () => { setTag(k, t.id); goSibling(frames[0]) } } }).filter(a => a.frames.length)
@@ -2471,7 +2536,7 @@ onCfg(() => { ACC = cfg.accent; invalidate(); strip?.sync() })
 applyCfg()
 initDock({
   showMenu: (x, y, items, anchor) => ui.showMenu(x, y, items as any, anchor), refresh: () => { ui.panels(true); resize(); invalidate() },
-  color: () => hexOf(S.color), setColor: h => setColor(hex2rgba(h)), newFrame: () => setTool('frame'), refImage: () => $('reffile').click()
+  color: () => hexOf(S.color), setColor: h => setColor(hex2rgba(h)), newFrame: () => setTool('frame'), newGroup: () => void makeGroup([]), refImage: () => $('reffile').click()
 })
 async function route() {
   const w = location.hash.match(/^#\/w\/([\w]+)/)

@@ -1,4 +1,4 @@
-import { showPanel, framePanel, treeExtras } from './dock'
+import { showPanel, framePanel, treeExtras, searching } from './dock'
 import { keyOf, openSettings, onCfg } from './settings'
 import { hydrateIcons, icon } from './icons'
 import { LANGS, getLang, setLang, locale, tr } from './i18n'
@@ -28,7 +28,7 @@ const DRAW = ['pencil', 'eraser', 'shade', 'fill', 'picker', 'line', 'rect', 'el
 const HELP: [string, [string, string][]][] = [
   ['Ferramentas', [['Selecionar', 'V'], ['Mão (ou segure Espaço)', 'H'], ['Lápis', 'B'], ['Borracha', 'E'], ['Balde', 'G'], ['Conta-gotas', 'I'], ['Linha', 'L'], ['Retângulo', 'U'], ['Elipse', 'O'], ['Polígono', 'P'], ['Curva', 'C'], ['Cubo isométrico', 'K'], ['Degradê', 'R'], ['Seleção de pixels', 'M'], ['Laço', 'Q'], ['Varinha mágica', 'W'], ['Quadro', 'F'], ['Contêiner', 'S'], ['Animação', 'A'], ['Nota', 'T']]],
   ['Desenho', [['Pincel menor / maior', '[  ]'], ['Espelho horizontal', 'X'], ['Espelho vertical', 'Y'], ['Cor da paleta', '1 a 0'], ['Pegar cor sem trocar de ferramenta', 'Alt + clique'], ['Travar ângulo, quadrado, círculo', 'Shift'], ['Apagar com o botão direito', 'Lápis / Borracha']]],
-  ['Quadros e seleção', [['Selecionar vários', 'Shift + clique'], ['Selecionar tudo', 'Ctrl+A'], ['Agrupar em contêiner', 'Ctrl+G'], ['Desagrupar', 'Ctrl+Shift+G'], ['Duplicar', 'Ctrl+D'], ['Copiar / Colar', 'Ctrl+C / V'], ['Renomear', 'F2'], ['Excluir', 'Delete'], ['Mover 1 pixel', 'Setas'], ['Sem grudar nas guias', 'Ctrl ao arrastar']]],
+  ['Quadros e seleção', [['Selecionar vários', 'Shift + clique'], ['Selecionar tudo', 'Ctrl+A'], ['Agrupar', 'Ctrl+G'], ['Desagrupar', 'Ctrl+Shift+G'], ['Duplicar', 'Ctrl+D'], ['Copiar / Colar', 'Ctrl+C / V'], ['Renomear', 'F2'], ['Excluir', 'Delete'], ['Mover 1 pixel', 'Setas'], ['Sem grudar nas guias', 'Ctrl ao arrastar']]],
   ['Cores',[['Sombra: clarear / escurecer','D / Alt'],['Pontilhado','Barra de cima'],['Contorno, ajustar cores','Aba Quadro']]],
   ['Seleção de pixels (M)', [['Esticar ou amassar', 'Arraste as alças'], ['Manter a proporção', 'Shift + alça'], ['Mover a seleção', 'Arrastar / setas'], ['Arrastar uma cópia', 'Alt + arrastar'], ['Espelhar horizontal / vertical', 'Shift+H / V'], ['Girar 90°', 'Shift+R'], ['Selecionar tudo / desmarcar', 'Ctrl+A / Ctrl+D'], ['Inverter a seleção', 'Ctrl+Shift+I'], ['Laço, varinha mágica', 'Q, W'], ['Girar em ângulo', 'Menu do botão direito'], ['Somar à seleção', 'Shift + clique']]],
   ['Ordem e forma', [['Trazer para frente', 'Ctrl+]'], ['Enviar para trás', 'Ctrl+['], ['Espelhar horizontal / vertical', 'Shift+H / V'], ['Girar 90°', 'Shift+R'], ['Ocultar', 'Ctrl+Shift+H'], ['Bloquear imagem', 'Ctrl+Shift+L']]],
@@ -297,7 +297,7 @@ export function initUI(c: any): UI {
   $('dup').onclick = () => core.duplicateSelection()
   $('trim').onclick = () => core.trimFrames()
   $('del').onclick = () => core.deleteSelection()
-  $('group').onclick = () => core.groupSelection()
+  $('group').onclick = () => void core.makeGroup()
   // fundo
   const setBg = (bg: string | undefined) => { const l = frameList(); core.change(l, [], [], () => { for (const f of l) { f.bg = bg; if (bg) f.trace = false } }) }
   $('fbg').onclick = () => {
@@ -614,10 +614,11 @@ export function initUI(c: any): UI {
     const f = kind === 'f' ? doc.frames.get(id) : undefined, r = kind === 'r' ? doc.refs.find((q: Ref) => q.id === id) : undefined
     const cn = kind === 'c' ? doc.conts.get(id) : undefined
     let destCont: Cont | undefined = pos === 'into' ? doc.conts.get(tid) : undefined
-    if (!destCont && target[0] !== 'c') destCont = doc.conts.get(parentOf(target) ?? -1)
+    if (!destCont) destCont = doc.conts.get(parentOf(target) ?? -1)   // antes ou depois de um item: fica no mesmo grupo dele
     if (cn && destCont) { let p: Cont | undefined = destCont; while (p) { if (p.id === cn.id) return; p = p.parent == null ? undefined : doc.conts.get(p.parent) } }
-    const oldParent = cn?.parent
-    const fr = f ? [f] : [], rf = r ? [r] : [], cs: Cont[] = [...new Set([...(cn ? [cn] : []), ...(destCont ? [destCont] : []), ...(oldParent != null ? [doc.conts.get(oldParent)!] : [])].filter(Boolean))]
+    const oldParent = (cn ?? f ?? r)?.parent
+    const chain = (p: number | undefined): Cont[] => { const c = p === undefined ? undefined : doc.conts.get(p); return c ? [c, ...chain(c.parent)] : [] }
+    const fr = f ? [f] : [], rf = r ? [r] : [], cs: Cont[] = [...new Set([...(cn ? [cn] : []), ...chain(destCont?.id), ...chain(oldParent)])]
     core.change(fr, rf, cs, () => {
       doc.dropKey(key)
       const t = doc.zorder.indexOf(target)
@@ -625,11 +626,12 @@ export function initUI(c: any): UI {
       const item = f ?? r
       if (item) {
         item.parent = destCont?.id
-        if (destCont) { const pd = Math.max(3, Math.min(8, Math.round(Math.max(item.w, item.h) * 0.2))); const b = { x: Math.min(destCont.x, item.x - pd), y: Math.min(destCont.y, item.y - pd), x2: Math.max(destCont.x + destCont.w, item.x + item.w + pd), y2: Math.max(destCont.y + destCont.h, item.y + item.h + pd) }; destCont.x = Math.round(b.x); destCont.y = Math.round(b.y); destCont.w = Math.round(b.x2 - b.x); destCont.h = Math.round(b.y2 - b.y) }
+        if (destCont && !destCont.group) { const pd = Math.max(3, Math.min(8, Math.round(Math.max(item.w, item.h) * 0.2))); const b = { x: Math.min(destCont.x, item.x - pd), y: Math.min(destCont.y, item.y - pd), x2: Math.max(destCont.x + destCont.w, item.x + item.w + pd), y2: Math.max(destCont.y + destCont.h, item.y + item.h + pd) }; destCont.x = Math.round(b.x); destCont.y = Math.round(b.y); destCont.w = Math.round(b.x2 - b.x); destCont.h = Math.round(b.y2 - b.y) }
       } else if (cn) {
         cn.parent = destCont?.id
-        if (destCont) { const pad = 8, x = Math.min(destCont.x, cn.x - pad), y = Math.min(destCont.y, cn.y - pad), x2 = Math.max(destCont.x + destCont.w, cn.x + cn.w + pad), y2 = Math.max(destCont.y + destCont.h, cn.y + cn.h + pad); destCont.x=x; destCont.y=y; destCont.w=x2-x; destCont.h=y2-y }
+        if (destCont && !destCont.group) { const pad = 8, x = Math.min(destCont.x, cn.x - pad), y = Math.min(destCont.y, cn.y - pad), x2 = Math.max(destCont.x + destCont.w, cn.x + cn.w + pad), y2 = Math.max(destCont.y + destCont.h, cn.y + cn.h + pad); destCont.x=x; destCont.y=y; destCont.w=x2-x; destCont.h=y2-y }
       }
+      core.fitGroups([oldParent, destCont?.id])
     }, true)
   }
   let dragKey = ''
@@ -643,6 +645,8 @@ export function initUI(c: any): UI {
       const kind = k[0] as 'f' | 'r' | 'c' | 'n', id = Number(k.slice(2))
       const el = document.createElement('div'); el.className = 'tr'; el.style.setProperty('--d', String(depth)); el.draggable = true; el.dataset.key = k; el.setAttribute('role', 'treeitem')
       let on = false, off = false, extra = ''
+      const docked = document.body.classList.contains('docked')
+      if (docked && kind !== 'c') { const sp = document.createElement('span'); sp.className = 'tw'; el.append(sp) }
       if (kind === 'f') {
         const f = doc.frames.get(id)!; on = selSet.has(f); off = !!f.hidden; extra = `${f.w}×${f.h}`
         const cv = document.createElement('canvas'); drawThumb(cv, f); thumbs.set(id, cv); el.append(cv)
@@ -661,12 +665,13 @@ export function initUI(c: any): UI {
         const cn = doc.conts.get(id)!
         // fechado, o contêiner aparece escolhido quando o quadro em edição é um dos dele
         on = S.selCont === cn || (document.body.classList.contains('docked') && !!cn.collapsed && S.sel?.parent === id)
-        const ch = document.createElement('span'); ch.className = 'ic'; ch.innerHTML = icon(cn.collapsed ? 'chevr' : 'chevd'); ch.style.cursor = 'pointer'
+        const ch = document.createElement('span'); ch.className = 'ic tg-open'; ch.innerHTML = icon(cn.collapsed ? 'chevr' : 'chevd'); ch.style.cursor = 'pointer'
         ch.onclick = e => { e.stopPropagation(); core.change([], [], [cn], () => { cn.collapsed = !cn.collapsed }) }
-        const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = icon(cn.anim ? 'film' : 'folder'); el.append(ch, ic)
+        const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = icon(cn.anim ? 'film' : 'folder'); el.append(ch, ic); if (cn.group) el.classList.add('grp')
         const first = doc.members(id).frames[0]
-        if (first && document.body.classList.contains('docked')) { const cv = document.createElement('canvas'); drawThumb(cv, first); el.append(cv); el.classList.add('hasth') }
-        extra = String(doc.members(id).frames.length)
+        if (first && !cn.group && docked) { const cv = document.createElement('canvas'); drawThumb(cv, first); el.append(cv); el.classList.add('hasth') }
+        const m = doc.members(id)
+        extra = String(cn.group ? m.frames.length + m.refs.length + [...doc.conts.values()].filter(k => k.parent === id).length : m.frames.length)
       }
       if (on) el.classList.add('on'); if (off) el.classList.add('off')
       const t = document.createElement('span'); t.className = 't'; t.translate = false; t.textContent = nameOf(kind, id); el.append(t)
@@ -700,10 +705,12 @@ export function initUI(c: any): UI {
       el.ondragleave = () => { el.classList.remove('dropb', 'dropa', 'dropi') }
       el.ondrop = ev => { ev.preventDefault(); const p = dropPos(ev, el, kind), key = dragKey; dragKey = ''; clearDrop(); if (key) { moveItem(key, k, p); treeKey = ''; panels(true) } }
       tree.append(el)
-      if (kind === 'c' && !doc.conts.get(id)!.collapsed) for (const ck of order) if (parentOf(ck) === id) add(ck, depth + 1)
+      if (kind === 'c' && (!doc.conts.get(id)!.collapsed || searching())) for (const ck of order) if (parentOf(ck) === id) add(ck, depth + 1)
     }
     const roots = order.filter(k => parentOf(k) === undefined || !doc.conts.has(parentOf(k)!))
-    const groups = treeExtras(roots, k => nameOf(k[0] as 'f', Number(k.slice(2))))
+    // a busca olha também o que está dentro dos grupos
+    const names = (k: string): string => [nameOf(k[0] as 'f', Number(k.slice(2))), ...(k[0] === 'c' ? order.filter(q => parentOf(q) === Number(k.slice(2))).map(names) : [])].join('\n')
+    const groups = treeExtras(roots, names)
     if (!groups) for (const k of roots) add(k, 0)
     else for (const g of groups) { tree.append(g.head); if (g.open) for (const k of g.keys) add(k, 0) }
     if (!order.length) { const m = document.createElement('div'); m.className = 'more'; m.textContent = 'Nenhum objeto'; tree.append(m) }

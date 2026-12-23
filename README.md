@@ -81,7 +81,8 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 - **Aparar:** tira as bordas vazias em volta do desenho, sem mexer nos pixels. Quadros do mesmo tamanho são aparados juntos, para a animação não pular.
 - **Pixel sob o cursor:** a posição aparece ao lado do zoom.
 - **Seleção múltipla:** Shift + clique, ou arrastar uma área vazia. Mover, duplicar, apagar, exportar e agrupar valem para todos. Alinhar, distribuir e linhas-guia que grudam (Ctrl desliga).
-- **Contêineres (S, ou Ctrl+G):** arrastar o contêiner move tudo dentro. Ctrl+Shift+G desagrupa.
+- **Contêineres (S):** arrastar o contêiner move tudo dentro.
+- **Grupos (Ctrl+G):** pastas na lista de objetos, uma dentro da outra. Também saem do menu do item ou do botão + (Novo grupo); arraste itens para dentro ou para fora. Agrupar um quadro de uma animação leva a animação inteira. Ctrl+Shift+G desagrupa.
 - **Camadas do quadro:** nova, duplicar, subir, descer, ocultar, renomear, opacidade, mesclar com a de baixo, modo de mesclagem (multiplicar, tela, sobrepor, somar) e travar transparência.
 - **Nomes:** quadros e contêineres usam o menor número livre.
 - **Referências e notas:** imagem de referência com opacidade, bloquear, mostrar na frente, "Calcar no quadro", "Reduzir para pixels", "Fixar na tela", fatiar em quadros. Nota (T): texto na tela, com cor e tamanho.
@@ -101,7 +102,7 @@ As parecidas ficam num botão só na barra, com uma seta que abre a lista. O bot
 - **Importar:** `.aseprite` (camadas, opacidade, frames viram animação, tags) e sprite sheet em grade (corta em quadros do tamanho informado, pula células vazias e monta a animação).
 
 ## Espaços de trabalho e idiomas
-- **Tela inicial:** lista de espaços de trabalho (cada um é uma tela infinita) com miniatura, número de quadros e data. Criar, abrir, renomear, duplicar, baixar como `.kixel` e excluir. O endereço (`#/w/...`) mantém o espaço aberto. Tudo fica no navegador. O logo abre o menu do Kixel e leva de volta à tela inicial.
+- **Tela inicial:** lista de espaços de trabalho (cada um é uma tela infinita) com miniatura, número de quadros e data. Criar, abrir, renomear, duplicar, baixar como `.kixel` e excluir. O endereço (`#/w/...`) mantém o espaço aberto, e cada um reabre na mesma posição e no mesmo quadro. Tudo fica no navegador. O logo abre o menu do Kixel e leva de volta à tela inicial.
 - **Compartilhar em tempo real:** feito e testado, mas retirado por enquanto (fica para depois, com hospedagem própria). O código completo está em `_futuro-online/`.
 - **Português, inglês e espanhol:** o idioma segue o do navegador e muda na hora pelo menu do logo ou pela tela inicial. O texto-fonte do código é o português; `src/i18n.ts` traduz na tela usando `src/i18n/en.ts` e `src/i18n/es.ts`. Chaves com `{nome}` casam com trechos variáveis. Para achar o que falta traduzir, abra o app com `?probe=1`: cada texto sem tradução é gravado em `i18n-missing.log` (só no servidor de desenvolvimento).
 
